@@ -1,0 +1,2325 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Finxuz" />
+  <meta name="theme-color" content="#0F1115" id="meta-theme-color" />
+  <title>Finxuz · Mis finanzas</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg-page: #FAF8F2;
+      --bg-card: #FFFFFF;
+      --bg-card-alt: #E8DFC9;
+      --bg-input: #FAF8F2;
+      --text-main: #142D24;
+      --text-muted: #4A6358;
+      --border-subtle: rgba(20, 45, 36, 0.14);
+      --accent-primary: #244638;
+      --accent-secondary: #668B73;
+      --accent-gold: #B88B38;
+      --expense-tone: #9E4747;
+      --positive-tone: #1E7A53;
+      --transfer-tone: #3B82F6;
+    }
+
+    html.dark {
+      --bg-page: #0F1115;
+      --bg-card: #181B20;
+      --bg-card-alt: #22262E;
+      --bg-input: #121418;
+      --text-main: #F3F4F6;
+      --text-muted: #9CA3AF;
+      --border-subtle: rgba(255, 255, 255, 0.10);
+      --accent-primary: #9CA3AF;
+      --accent-secondary: #D1D5DB;
+      --accent-gold: #E5B567;
+      --expense-tone: #E07A7A;
+      --positive-tone: #6EE7B7;
+      --transfer-tone: #60A5FA;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overscroll-behavior-y: none;
+    }
+
+    body {
+      max-width: 28rem;
+      margin: 0 auto;
+      padding-top: calc(1rem + env(safe-area-inset-top));
+      padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+      padding-left: calc(1rem + env(safe-area-inset-left));
+      padding-right: calc(1rem + env(safe-area-inset-right));
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      user-select: none;
+    }
+
+    input, select {
+      font-family: inherit;
+      font-size: 16px;
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+
+    /* Layout & Spacing */
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .flex-1 { flex: 1 1 0%; }
+    .shrink-0 { flex-shrink: 0; }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .grid { display: grid; }
+    .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+
+    .space-y-1 > * + * { margin-top: 0.25rem; }
+    .space-y-1\.5 > * + * { margin-top: 0.375rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-2\.5 > * + * { margin-top: 0.625rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+
+    .w-full { width: 100%; }
+    .w-72 { width: 18rem; }
+    .max-w-md { max-width: 28rem; }
+    .max-w-\[82vw\] { max-width: 82vw; }
+    .h-full { height: 100%; }
+    .h-2 { height: 0.5rem; }
+    .h-2\.5 { height: 0.625rem; }
+    .w-2\.5 { width: 0.625rem; }
+    .w-3\.5 { width: 0.875rem; }
+    .h-3\.5 { height: 0.875rem; }
+    .w-4 { width: 1rem; }
+    .h-4 { height: 1rem; }
+    .w-5 { width: 1.25rem; }
+    .h-5 { height: 1.25rem; }
+    .w-6 { width: 1.5rem; }
+    .h-6 { height: 1.5rem; }
+
+    .p-1 { padding: 0.25rem; }
+    .p-2\.5 { padding: 0.625rem; }
+    .p-3 { padding: 0.75rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .p-6 { padding: 1.5rem; }
+    .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+    .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+    .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pt-2 { padding-top: 0.5rem; }
+    .pt-2\.5 { padding-top: 0.625rem; }
+    .pt-3 { padding-top: 0.75rem; }
+    .pt-4 { padding-top: 1rem; }
+    .pb-3 { padding-bottom: 0.75rem; }
+    .pr-2 { padding-right: 0.5rem; }
+
+    .mt-0\.5 { margin-top: 0.125rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-2\.5 { margin-top: 0.625rem; }
+    .mt-3 { margin-top: 0.75rem; }
+    .-mt-2 { margin-top: -0.5rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .mb-5 { margin-bottom: 1.25rem; }
+
+    /* Typography */
+    .text-\[10px\] { font-size: 10px; line-height: 1.35; }
+    .text-\[11px\] { font-size: 11px; line-height: 1.4; }
+    .text-xs { font-size: 0.75rem; line-height: 1.45; }
+    .text-sm { font-size: 0.875rem; line-height: 1.45; }
+    .text-base { font-size: 1rem; line-height: 1.45; }
+    .text-lg { font-size: 1.125rem; line-height: 1.35; }
+    .text-xl { font-size: 1.25rem; line-height: 1.3; }
+    .text-2xl { font-size: 1.5rem; line-height: 1; }
+    .text-3xl { font-size: 1.875rem; line-height: 1.15; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-tight { letter-spacing: -0.02em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .tracking-widest { letter-spacing: 0.1em; }
+    .tracking-\[0\.2em\] { letter-spacing: 0.2em; }
+    .tracking-\[0\.22em\] { letter-spacing: 0.22em; }
+    .leading-none { line-height: 1; }
+    .leading-tight { line-height: 1.25; }
+    .leading-relaxed { line-height: 1.55; }
+    .text-left { text-align: left; }
+    .text-center { text-align: center; }
+    .line-through { text-decoration: line-through; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .block { display: block; }
+    .inline-block { display: inline-block; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-x-auto { overflow-x: auto; }
+    .opacity-60 { opacity: 0.6; }
+
+    /* Radii & Positioning */
+    .rounded { border-radius: 0.25rem; }
+    .rounded-xs { border-radius: 2px; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .rounded-full { border-radius: 9999px; }
+
+    .fixed { position: fixed; }
+    .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+    .top-0 { top: 0; }
+    .left-0 { left: 0; }
+    .right-0 { right: 0; }
+    .z-50 { z-index: 50; }
+
+    .bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-width: 28rem;
+      margin: 0 auto;
+      padding: 0.65rem 1rem calc(0.85rem + env(safe-area-inset-bottom));
+      background: linear-gradient(to top, var(--bg-page) 78%, transparent);
+      z-index: 40;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.76);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 1rem;
+      padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+      z-index: 55;
+    }
+
+    @media (min-width: 640px) {
+      .modal-overlay { align-items: center; }
+    }
+
+    .drawer-panel {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 100%;
+      width: 18rem;
+      max-width: 82vw;
+      z-index: 55;
+      padding: calc(1.25rem + env(safe-area-inset-top)) 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+      background-color: var(--bg-card);
+      border-right: 1px solid var(--border-subtle);
+      transform: translateX(-100%);
+      transition: transform 0.22s ease;
+    }
+    .drawer-panel.open { transform: translateX(0); }
+
+    /* Cards & Controls */
+    .wg-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1.15rem;
+    }
+
+    .wg-card-alt {
+      background-color: var(--bg-card-alt);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1.15rem;
+    }
+
+    .wg-input {
+      background-color: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      border-radius: 0.85rem;
+    }
+
+    .wg-input:focus {
+      outline: none;
+      border-color: var(--accent-secondary);
+      box-shadow: 0 0 0 2px rgba(156, 163, 175, 0.22);
+    }
+
+    .btn-primary {
+      background-color: #244638;
+      color: #FAF8F2;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+
+    html.dark .btn-primary {
+      background-color: #E5E7EB;
+      color: #111317;
+    }
+    html.dark .btn-primary:hover { background-color: #FFFFFF; }
+
+    .btn-secondary {
+      background-color: #E8DFC9;
+      color: #142D24;
+    }
+    .btn-secondary:hover { filter: brightness(0.97); }
+
+    html.dark .btn-secondary {
+      background-color: #252932;
+      color: #E5E7EB;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    html.dark .btn-secondary:hover { background-color: #2E333E; }
+
+    .btn-danger {
+      background-color: #9E4747;
+      color: #FFFFFF;
+    }
+
+    .brand-banner {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 1rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .brand-banner::after {
+      content: "";
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+      opacity: 0.55;
+    }
+
+    .toast-banner {
+      position: fixed;
+      top: calc(0.9rem + env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 2rem);
+      max-width: 26rem;
+      padding: 0.75rem 1rem;
+      border-radius: 0.9rem;
+      background-color: var(--bg-card-alt);
+      color: var(--text-main);
+      border: 1px solid var(--accent-gold);
+      font-size: 0.78rem;
+      font-weight: 600;
+      z-index: 70;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- AVISO NO INTRUSIVO -->
+  <div id="toast-aviso" class="toast-banner hidden"></div>
+
+  <!-- BANNER DE MARCA FINXUZ -->
+  <div class="brand-banner px-4 py-2.5 mb-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-6 h-6 rounded-lg flex items-center justify-center" style="background-color: rgba(229, 181, 103, 0.14); border: 1px solid rgba(229, 181, 103, 0.35);">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="color: var(--accent-gold);">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 17l6-6 4 4 6-8" />
+        </svg>
+      </div>
+      <span class="text-sm font-bold tracking-[0.22em] uppercase">Finxuz</span>
+    </div>
+    <span id="estado-sync" class="text-[10px] font-medium tracking-widest uppercase" style="color: var(--accent-gold);">Supabase</span>
+  </div>
+
+  <!-- PANTALLA LOGIN SUPABASE -->
+  <div id="pantalla-auth" class="wg-card p-5 space-y-4 mt-3">
+    <div>
+      <span class="text-[10px] uppercase tracking-[0.2em] font-bold" style="color: var(--accent-gold);">Acceso Seguro · Supabase</span>
+      <h2 class="text-lg font-bold mt-0.5" style="margin-bottom:0;">Inicia sesión en Finxuz</h2>
+      <p class="text-xs mt-1" style="color: var(--text-muted); margin-bottom:0;">Sincroniza tus saldos, pagos del mes, cajitas y semanas en la nube.</p>
+    </div>
+
+    <div class="space-y-3">
+      <div>
+        <label class="text-xs block mb-1" style="color: var(--text-muted);">Correo electrónico</label>
+        <input type="email" id="auth-email" value="pablo.pvr14@gmail.com" class="wg-input w-full px-3.5 py-2.5 text-sm" />
+      </div>
+      <div>
+        <label class="text-xs block mb-1" style="color: var(--text-muted);">Contraseña</label>
+        <input type="password" id="auth-password" placeholder="••••••••" class="wg-input w-full px-3.5 py-2.5 text-sm" />
+      </div>
+      <button onclick="iniciarSesionSupabase()" id="btn-login" class="btn-primary w-full font-semibold py-3 rounded-xl text-sm">
+        Entrar a mi cuenta
+      </button>
+    </div>
+    <p id="auth-error" class="text-xs text-center hidden" style="color: var(--expense-tone); margin:0;"></p>
+  </div>
+
+  <!-- APP PRINCIPAL (OCULTA HASTA AUTENTICAR) -->
+  <div id="app-autenticada" class="hidden">
+
+    <!-- MENÚ LATERAL DESPLEGABLE (DRAWER) -->
+    <div id="drawer-backdrop" onclick="cerrarDrawer()" class="hidden fixed inset-0 z-50" style="background-color: rgba(0,0,0,0.65);"></div>
+    <aside id="drawer-menu" class="drawer-panel flex flex-col justify-between">
+      <div class="space-y-4">
+        <div class="flex items-center justify-between pb-3" style="border-bottom: 1px solid var(--border-subtle);">
+          <div>
+            <span class="text-[10px] uppercase tracking-[0.2em] font-bold" style="color: var(--accent-gold);">Finxuz</span>
+            <h2 class="text-base font-bold" style="margin:0;">Banco & Control</h2>
+          </div>
+          <button onclick="cerrarDrawer()" class="text-xl px-2 py-0.5 rounded-lg btn-secondary">×</button>
+        </div>
+
+        <nav class="space-y-2">
+          <button onclick="cerrarDrawer(); abrirPantalla('inicio');" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium btn-secondary flex items-center justify-between">
+            <span>Inicio · Banco General</span>
+            <span class="text-xs" style="color: var(--text-muted);">→</span>
+          </button>
+
+          <button onclick="cerrarDrawer(); abrirPantalla('historico');" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium btn-secondary flex items-center justify-between">
+            <span>Calendario · Histórico (5 años)</span>
+            <span class="text-xs" style="color: var(--text-muted);">→</span>
+          </button>
+
+          <button onclick="cerrarDrawer(); abrirPantalla('proyeccion');" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium btn-secondary flex items-center justify-between">
+            <span>Proyección de Cajitas</span>
+            <span class="text-xs" style="color: var(--text-muted);">→</span>
+          </button>
+
+          <button onclick="cerrarDrawer(); abrirAjustesSemana();" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium btn-secondary flex items-center justify-between">
+            <span>Ajustes de saldos y topes</span>
+            <span class="text-xs" style="color: var(--text-muted);">→</span>
+          </button>
+
+          <button onclick="toggleTema();" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium btn-secondary flex items-center justify-between">
+            <span>Tema</span>
+            <span id="drawer-tema-label" class="text-xs font-semibold" style="color: var(--accent-gold);">Claro</span>
+          </button>
+
+          <button onclick="cerrarDrawer(); abrirModalCuenta();" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium btn-secondary flex items-center justify-between">
+            <span>Cuenta y Respaldo</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full" style="background-color: rgba(229, 181, 103, 0.18); color: var(--accent-gold);">Cloud</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="pt-4 space-y-2" style="border-top: 1px solid var(--border-subtle);">
+        <button onclick="cerrarSesionSupabase()" class="btn-secondary w-full py-2.5 rounded-xl text-xs font-semibold">
+          Cerrar sesión
+        </button>
+        <p class="text-[11px] text-center" style="color: var(--text-muted); margin:0;">Finxuz · Banco General + Cajitas</p>
+      </div>
+    </aside>
+
+    <!-- ENCABEZADO PRINCIPAL -->
+    <header class="flex items-center gap-3 mb-4">
+      <button onclick="abrirDrawer()" aria-label="Abrir menú" class="btn-secondary p-2.5 rounded-xl">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+        </svg>
+      </button>
+      <div>
+        <h1 class="text-xl font-bold tracking-tight leading-tight" style="margin:0;" id="titulo-pantalla">Banco General</h1>
+        <p class="text-xs" style="color: var(--text-muted); margin:0.15rem 0 0;" id="fecha-actual"></p>
+      </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- PANTALLA 1: INICIO (BANCO GENERAL + INSTANCIA SEMANA)     -->
+    <!-- ========================================================= -->
+    <div id="pantalla-inicio">
+
+      <!-- 1. BANCO GENERAL CON DESGLOSE DE CUOTA REAL VS. DISPONIBLE PARA OTRAS COSAS -->
+      <section class="wg-card p-4 mb-4 space-y-3">
+        <div class="flex justify-between items-start gap-2">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider font-semibold" style="color: var(--accent-gold);">Banco General</span>
+            <div class="text-3xl font-bold tracking-tight mt-1 tabular-nums" id="saldo-banco-general">$0</div>
+          </div>
+          <button onclick="abrirModalTransferencia()" class="btn-secondary text-xs font-semibold px-3 py-2 rounded-xl shrink-0">
+            Mover a Cajita
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="wg-card-alt p-2.5">
+            <span class="text-[10px] block" style="color: var(--text-muted);">Comprometido Cuota Real</span>
+            <span class="text-sm font-bold tabular-nums mt-0.5 block" id="banco-reservado-semana">$0</span>
+          </div>
+          <div class="wg-card-alt p-2.5">
+            <span class="text-[10px] block" style="color: var(--text-muted);">Disponible Otras Cosas</span>
+            <span class="text-sm font-bold tabular-nums mt-0.5 block" style="color: var(--positive-tone);" id="banco-disponible-extra">$0</span>
+          </div>
+        </div>
+
+        <div class="wg-card-alt p-3 space-y-1.5">
+          <div class="flex justify-between items-center gap-2">
+            <span class="text-[11px] uppercase tracking-wider font-semibold" style="color: var(--text-muted);">Margen Ganado Gustos (Semana)</span>
+            <span id="badge-semaforo" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0">Sin ganar aún</span>
+          </div>
+          <div class="flex justify-between items-baseline">
+            <span class="text-xl font-bold tabular-nums" id="libre-gustos">$0</span>
+            <span class="text-xs tabular-nums" style="color: var(--text-muted);">Colchón: <strong id="texto-colchon" style="color: var(--accent-gold);">$300</strong></span>
+          </div>
+          <p class="text-[11px] leading-relaxed" style="color: var(--text-muted); margin:0;" id="mensaje-semaforo"></p>
+        </div>
+      </section>
+
+      <!-- 2. INSTANCIA SEMANA ACTIVA -->
+      <section class="wg-card p-4 mb-4 space-y-2.5">
+        <div class="flex justify-between text-sm">
+          <span class="font-medium">Instancia Semana · Meta Deseada</span>
+          <span class="font-bold tabular-nums" id="texto-cuota">$0 / $3,000</span>
+        </div>
+        <div class="w-full rounded-full h-2.5 overflow-hidden" style="background-color: var(--border-subtle);">
+          <div id="barra-cuota" class="h-2.5 rounded-full" style="width: 0%; background-color: var(--accent-secondary); transition: width 0.3s ease;"></div>
+        </div>
+        <div class="flex justify-between text-xs tabular-nums" style="color: var(--text-muted);">
+          <span id="faltante-cuota">Faltan $3,000 para meta deseada</span>
+          <span id="porcentaje-cuota">0%</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <div class="wg-card-alt p-2.5">
+            <span class="text-[10px] block" style="color: var(--text-muted);">Libre Colchón / Cajitas / Inv.</span>
+            <span class="text-sm font-bold tabular-nums mt-0.5 block" style="color: var(--accent-gold);" id="extra-no-deudas">$0</span>
+          </div>
+          <div class="wg-card-alt p-2.5">
+            <span class="text-[10px] block" style="color: var(--text-muted);">Restante Semana (Tras Pagos)</span>
+            <span class="text-sm font-bold tabular-nums mt-0.5 block" id="restante-semana-pagos">$0</span>
+          </div>
+        </div>
+
+        <p class="text-[11px] pt-2 tabular-nums" style="color: var(--text-muted); border-top: 1px solid var(--border-subtle); margin:0;" id="desglose-cuota"></p>
+      </section>
+
+      <!-- 3. CUBETAS PRINCIPALES -->
+      <section class="grid grid-cols-3 gap-2.5 mb-5">
+        <div class="wg-card p-3">
+          <span class="text-[11px] block" style="color: var(--text-muted);">Gastos Fijos</span>
+          <span class="text-base font-bold mt-0.5 block tabular-nums" style="color: var(--accent-gold);" id="bolsa-deudas">$0</span>
+          <span class="text-[10px]" style="color: var(--text-muted);" id="subtexto-fijos-sem">Cuota/sem: $0</span>
+        </div>
+        <div class="wg-card p-3">
+          <span class="text-[11px] block" style="color: var(--text-muted);">Colchón</span>
+          <span class="text-base font-bold mt-0.5 block tabular-nums" style="color: var(--text-main);" id="bolsa-colchon">$300</span>
+          <span class="text-[10px]" style="color: var(--text-muted);">Respaldo extra</span>
+        </div>
+        <div class="wg-card-alt p-3">
+          <span class="text-[11px] block" style="color: var(--text-muted);">Total Cajitas</span>
+          <span class="text-base font-bold mt-0.5 block tabular-nums" id="bolsa-metas">$0</span>
+          <span class="text-[10px]" style="color: var(--text-muted);">Inmovilizado</span>
+        </div>
+      </section>
+
+      <!-- PESTAÑAS PRINCIPALES -->
+      <div class="grid grid-cols-3 gap-1.5 mb-4 p-1 rounded-2xl wg-card-alt">
+        <button onclick="cambiarTab('movimientos')" id="tab-movimientos" class="py-2 text-xs font-semibold rounded-xl">Movimientos</button>
+        <button onclick="cambiarTab('deudas')" id="tab-deudas" class="py-2 text-xs font-semibold rounded-xl">Pagos Mes</button>
+        <button onclick="cambiarTab('metas')" id="tab-metas" class="py-2 text-xs font-semibold rounded-xl">Cajitas / Metas</button>
+      </div>
+
+      <!-- VISTA 1: MOVIMIENTOS DE LA SEMANA -->
+      <section id="vista-movimientos" class="space-y-2">
+        <div class="flex justify-between items-center px-1 text-[11px]" style="color: var(--text-muted);">
+          <span id="etiqueta-semana-activa">Semana activa</span>
+          <span>Cierre automático · Lun 00:00</span>
+        </div>
+        <div id="lista-movimientos" class="space-y-2"></div>
+      </section>
+
+      <!-- VISTA 2: PAGOS MES -->
+      <section id="vista-deudas" class="hidden space-y-2.5">
+        <div class="flex justify-between items-center mb-1">
+          <p class="text-xs" style="color: var(--text-muted); margin:0;">Al palomear se descuenta de tu semana y Banco:</p>
+          <button onclick="abrirModalDeuda()" class="btn-primary text-xs font-semibold px-3 py-1.5 rounded-xl">
+            + Agregar Pago
+          </button>
+        </div>
+        <div id="lista-deudas" class="space-y-2"></div>
+      </section>
+
+      <!-- VISTA 3: CAJITAS / METAS INDEPENDIENTES -->
+      <section id="vista-metas" class="hidden space-y-3">
+        <div class="flex justify-between items-center">
+          <span class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Cajitas de Ahorro (Independientes)</span>
+          <button onclick="abrirModalMeta()" class="btn-primary text-xs font-semibold px-3 py-2 rounded-xl">
+            + Nueva Cajita
+          </button>
+        </div>
+
+        <div class="wg-card-alt p-4 flex justify-between items-center">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider font-semibold" style="color: var(--text-muted);">Cajita Colchón</span>
+            <p class="text-lg font-bold tabular-nums mt-0.5" style="margin-bottom:0;" id="resumen-colchon">$300 MXN</p>
+            <p class="text-[11px]" style="color: var(--text-muted); margin:0.15rem 0 0;">Respaldo operativo extra</p>
+          </div>
+          <button onclick="abrirAjustesSemana()" class="btn-secondary text-xs font-semibold px-3 py-2 rounded-xl">
+            Ajustar
+          </button>
+        </div>
+
+        <div id="lista-metas" class="space-y-3"></div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- PANTALLA 2: CALENDARIO · HISTÓRICO (5 AÑOS)                -->
+      <!-- ========================================================= -->
+      <div id="pantalla-historico" class="hidden space-y-4">
+        <div class="flex justify-between items-center">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider font-semibold" style="color: var(--accent-gold);">Calendario · Archivo 5 años</span>
+            <h2 class="text-base font-bold" style="margin:0;">Instancias de Semana</h2>
+          </div>
+          <button onclick="abrirPantalla('inicio')" class="btn-primary text-xs font-semibold px-3.5 py-2 rounded-xl">
+            Inicio
+          </button>
+        </div>
+
+        <div class="wg-card p-4 space-y-2">
+          <div class="flex justify-between items-center">
+            <h3 class="text-sm font-bold" style="margin:0;">Ingresos vs. Gastos Reales</h3>
+            <span class="text-[11px]" style="color: var(--text-muted);">Lun–Dom</span>
+          </div>
+          <div id="grafica-semanas" class="pt-1"></div>
+        </div>
+
+        <div class="wg-card p-3.5 space-y-2.5">
+          <div class="flex justify-between items-center">
+            <span class="text-[11px] uppercase tracking-wider font-semibold" style="color: var(--accent-gold);">Índice de Calendario</span>
+            <button onclick="limpiarFiltroHistorico()" class="text-[11px] font-semibold px-2 py-0.5 rounded-lg btn-secondary">
+              Ver todo
+            </button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-[10px] block mb-1" style="color: var(--text-muted);">Mes / Año</label>
+              <select id="filtro-hist-mes" onchange="alCambiarMesHistorico()" class="wg-input w-full px-2.5 py-2 text-xs">
+                <option value="todos">Todos los meses</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[10px] block mb-1" style="color: var(--text-muted);">Semana específica</label>
+              <select id="filtro-hist-semana" onchange="renderHistoricoYProyeccion()" class="wg-input w-full px-2.5 py-2 text-xs">
+                <option value="todas">Todas las semanas</option>
+              </select>
+            </div>
+          </div>
+          <div id="resumen-filtro-historico" class="text-[11px] pt-1 tabular-nums" style="color: var(--text-muted); border-top: 1px solid var(--border-subtle);"></div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex justify-between items-center px-1">
+            <h3 class="text-xs uppercase tracking-wider font-semibold" style="color: var(--text-muted); margin:0;">Semanas Archivadas</h3>
+            <span class="text-[10px]" style="color: var(--text-muted);">Corte automático · Lun 00:00</span>
+          </div>
+          <div id="lista-historial-semanas" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- PANTALLA 3: PROYECCIÓN DE CAJITAS / METAS                 -->
+      <!-- ========================================================= -->
+      <div id="pantalla-proyeccion" class="hidden space-y-4">
+        <div class="flex justify-between items-center">
+          <div>
+            <span class="text-[11px] uppercase tracking-wider font-semibold" style="color: var(--accent-gold);">Proyección</span>
+            <h2 class="text-base font-bold" style="margin:0;">Proyección a Futuro de Cajitas</h2>
+          </div>
+          <button onclick="abrirPantalla('inicio')" class="btn-primary text-xs font-semibold px-3.5 py-2 rounded-xl">
+            Inicio
+          </button>
+        </div>
+
+        <div class="wg-card p-4 space-y-2">
+          <div class="flex justify-between items-center">
+            <h3 class="text-sm font-bold" style="margin:0;">Estimación a 6 Meses según Ritmo Semanal</h3>
+            <span class="text-[11px]" style="color: var(--accent-gold);">Proyección</span>
+          </div>
+          <div id="grafica-proyeccion-metas" class="pt-1"></div>
+        </div>
+      </div>
+
+      <!-- BOTONES INFERIORES -->
+      <div class="bottom-bar flex gap-2.5">
+        <button onclick="abrirModal('ingreso')" class="btn-primary flex-1 font-semibold py-3.5 rounded-2xl text-sm">
+          + Ingreso a Banco
+        </button>
+        <button onclick="abrirModal('gasto')" class="btn-danger flex-1 font-semibold py-3.5 rounded-2xl text-sm">
+          - Gasto / Pago
+        </button>
+      </div>
+    </div>
+
+    <!-- MODALES -->
+    <div id="modal-transferencia" class="hidden modal-overlay">
+      <div class="wg-card w-full max-w-md p-5 space-y-4">
+        <div class="flex justify-between items-center">
+          <div>
+            <span class="text-[10px] uppercase tracking-widest font-semibold" style="color: var(--transfer-tone);">Transferencia Interna</span>
+            <h2 class="text-lg font-bold" style="margin:0;">Mover entre Banco y Cajita</h2>
+          </div>
+          <button onclick="cerrarModal('modal-transferencia')" class="text-2xl leading-none px-1 btn-secondary rounded-lg">×</button>
+        </div>
+        <div>
+          <label class="text-xs block mb-1" style="color: var(--text-muted);">Dirección del movimiento</label>
+          <select id="transf-direccion" onchange="actualizarInfoTransferencia()" class="wg-input w-full px-3 py-2.5 text-sm">
+            <option value="a_meta">Banco General → Cajita (Apartar ahorro)</option>
+            <option value="desde_meta">Cajita → Banco General (Retirar liquidez)</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs block mb-1" style="color: var(--text-muted);">Cajita / Meta</label>
+          <select id="transf-meta-id" onchange="actualizarInfoTransferencia()" class="wg-input w-full px-3 py-2.5 text-sm"></select>
+        </div>
+        <div id="transf-disponible-info" class="text-xs px-3 py-2 rounded-xl wg-card-alt tabular-nums" style="color: var(--text-muted);"></div>
+        <div>
+          <label class="text-xs block mb-1" style="color: var(--text-muted);">Monto a transferir (MXN)</label>
+          <input type="number" id="transf-monto" placeholder="500" inputmode="decimal" class="wg-input w-full px-4 py-3 text-xl font-bold tabular-nums" />
+        </div>
+        <div>
+          <label class="text-xs block mb-1" style="color: var(--text-muted);">Nota (opcional)</label>
+          <input type="text" id="transf-nota" placeholder="Ej. Apartado semanal moto" class="wg-input w-full px-3.5 py-2.5 text-sm" />
+        </div>
+        <button onclick="ejecutarTransferencia()" class="btn-primary w-full font-semibold py-3 rounded-xl text-sm">
+          Confirmar Transferencia
+        </button>
+      </div>
+    </div>
+
+    <div id="modal-colchon" class="hidden modal-overlay">
+      <div class="wg-card w-full max-w-md p-5 space-y-4">
+        <div>
+          <span class="text-[10px] uppercase tracking-widest font-semibold" style="color: var(--accent-gold);">Respaldo Extra · Colchón</span>
+          <h2 class="text-lg font-bold mt-0.5" style="margin-bottom:0;">¿Tomar dinero de tu Colchón?</h2>
+        </div>
+        <p id="texto-confirmar-colchon" class="text-xs leading-relaxed" style="color: var(--text-muted); margin:0;"></p>
+        <div class="flex gap-2.5">
+          <button onclick="cancelarUsoColchon()" class="btn-secondary flex-1 py-3 rounded-xl text-sm font-semibold">Cancelar gasto</button>
+          <button onclick="confirmarUsoColchon()" class="btn-danger flex-1 py-3 rounded-xl text-sm font-semibold">Confirmar y usar Colchón</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal-historico-mov" class="hidden modal-overlay">
+      <div class="wg-card w-full max-w-md p-5 space-y-4">
+        <div class="flex justify-between items-center">
+          <div>
+            <span class="text-[10px] uppercase tracking-widest font-semibold" style="color: var(--accent-gold);" id="hist-modal-semana-label">Semana archivada</span>
+            <h2 class="text-lg font-bold" style="margin:0;">Ajuste en Histórico</h2>
+          </div>
+          <button onclick="cerrarModal('modal-historico-mov')" class="text-2xl leading-none px-1 btn-secondary rounded-lg">×</button>
+        </div>
+        <input type="hidden" id="hist-semana-id" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-xs block mb-1" style="color: var(--text-muted);">Tipo</label>
+            <select id="hist-tipo" onchange="actualizarRubrosHistorico()" class="wg-input w-full px-3 py-2.5 text-sm">
+              <option value="ingreso">Ingreso (+)</option>
+              <option value="gasto">Gasto (-)</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs block mb-1" style="color: var(--text-muted);">Rubro</label>
+            <select id="hist-rubro" class="wg-input w-full px-3 py-2.5 text-sm"></select>
+          </div>
+        </div>
+        <div>
+          <label class="text-xs block mb-1" style="color: var(--text-muted);">Monto (MXN)</label>
+          <input type="number" id="hist-monto" placeholder="200" inputmode="decimal" class="wg-input w-full px-3.5 py-2.5 text-base font-bold tabular-nums" />
+        </div>
+        <div>
+          <label class="text-xs block mb-1" style="color: var(--text-muted);">Concepto / Nota</label>
+          <input type="text" id="hist-nota" placeholder="Ej. Ajuste de cierre dominical" class="wg-input w-full px-3.5 py-2.5 text-sm" />
+        </div>
+        <button onclick="guardarMovimientoHistoricoModal()" class="btn-primary w-full font-semibold py-3 rounded-xl text-sm">Guardar Ajuste</button>
+      </div>
+    </div>
+
+    <div id="modal-confirmar" class="hidden modal-overlay">
+      <div class="wg-card w-full max-w-md p-5 space-y-4">
+        <div>
+          <span class="text-[10px] uppercase tracking-widest font-semibold" style="color: var(--accent-gold);" id="confirm-subtitulo">Confirmación</span>
+          <h2 class="text-lg font-bold mt-0.5" style="margin-bottom:0;" id="confirm-titulo">¿Continuar?</h2>
+        </div>
+        <p id="confirm-mensaje" class="text-xs leading-relaxed" style="color: var(--text-muted); margin:0;"></p>
+        <div class="flex gap-2.5">
+          <button onclick="cerrarModal('modal-confirmar')" class="btn-secondary flex-1 py-3 rounded-xl text-sm font-semibold">Cancelar</button>
+          <button id="confirm-btn-ok" class="btn-danger flex-1 py-3 rounded-xl text-sm font-semibold">Confirmar</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal" class="hidden modal-overlay">
+      <div class="wg-card w-full max-w-md p-5 space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 id="modal-titulo" class="text-lg font-bold" style="margin:0;">Registrar</h2>
+          <button onclick="cerrarModal('modal')" class="text-2xl leading-none px-1 btn-secondary rounded-lg">×</button>
+        </div>
+        <div>
+          <label class="text-xs block mb-1" style="color: var(--text-muted);">Monto (MXN)</label>
+          <input type="number" id="input-monto" placeholder="0.00" inputmode="decimal" class="wg-input w-full px-4 py-3 text-xl font-bold tabular-nums" />
+        </div>
+        <div>
+          <label class="text-xs block mb-1" style="color: var(--text-muted);" id="label-rubro">Rubro</label>
+          <select id="input-rubro" class="wg-input w-full px-3 py-3 text-sm"></select>
+        </div>
+        <div>
+          <label class="text-xs block mb-1" style="color: var(--text-muted);">Nota rápida (opcional)</label>
+          <input type="text" id="input-nota" placeholder="Ej. Reparto, tacos, pago tarjeta..." class="wg-input w-full px-3.5 py-2.5 text-sm" />
+        </div>
+        <button onclick="guardarMovimiento()" class="btn-primary w-full font-semibold py-3 rounded-xl text-sm">Guardar Registro</button>
+      </div>
+    </div>
+
+    <div id="modal-deuda" class="hidden modal-overlay">
+      <div class="wg-card w-full max-w-md p-5 space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 id="modal-deuda-titulo" class="text-lg font-bold" style="margin:0;">Pago del Mes</h2>
+          <button onclick="cerrarModal('modal-deuda')" class="text-2xl leading-none px-1 btn-secondary rounded-lg">×</button>
+        </div>
+        <input type="hidden" id="deuda-edit-id" />
+        <div>
+          <label class="text-xs block mb-1" style="color: var(--text-muted);">Concepto</label>
+          <input type="text" id="deuda-nombre" placeholder="Ej. Fonacot (Día 15)" class="wg-input w-full px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs block mb-1" style="color: var(--text-muted);">Monto (MXN)</label>
+          <input type="number" id="deuda-monto" placeholder="0" inputmode="decimal" class="wg-input w-full px-3.5 py-2.5 text-sm tabular-nums" />
+        </div>
+        <button onclick="guardarDeuda()" class="btn-primary w-full font-semibold py-3 rounded-xl text-sm">Guardar Pago</button>
+      </div>
+    </div>
+
+    <div id="modal-meta" class="hidden modal-overlay">
+      <div class="wg-card w-full max-w-md p-5 space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 id="modal-meta-titulo" class="text-lg font-bold" style="margin:0;">Cajita / Meta</h2>
+          <button onclick="cerrarModal('modal-meta')" class="text-2xl leading-none px-1 btn-secondary rounded-lg">×</button>
+        </div>
+        <input type="hidden" id="meta-edit-id" />
+        <div>
+          <label class="text-xs block mb-1" style="color: var(--text-muted);">Nombre de la Cajita</label>
+          <input type="text" id="meta-nombre" placeholder="Ej. Moto de trabajo" class="wg-input w-full px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label class="text-xs block mb-1" style="color: var(--text-muted);">Nota / horizonte</label>
+          <input type="text" id="meta-nota" placeholder="Ej. Prioridad 1 · Febrero 2027" class="wg-input w-full px-3.5 py-2.5 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="text-xs block mb-1" style="color: var(--text-muted);">Saldo inicial ($)</label>
+            <input type="number" id="meta-actual" placeholder="0" inputmode="decimal" class="wg-input w-full px-3.5 py-2.5 text-sm tabular-nums" />
+          </div>
+          <div>
+            <label class="text-xs block mb-1" style="color: var(--text-muted);">Objetivo ($)</label>
+            <input type="number" id="meta-objetivo" placeholder="15000" inputmode="decimal" class="wg-input w-full px-3.5 py-2.5 text-sm tabular-nums" />
+          </div>
+        </div>
+        <button onclick="guardarMeta()" class="btn-primary w-full font-semibold py-3 rounded-xl text-sm">Guardar Cajita</button>
+      </div>
+    </div>
+
+    <div id="modal-ajustes" class="hidden modal-overlay">
+      <div class="wg-card w-full max-w-md p-5 space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="text-lg font-bold" style="margin:0;">Ajustes de saldos y topes</h2>
+          <button onclick="cerrarModal('modal-ajustes')" class="text-2xl leading-none px-1 btn-secondary rounded-lg">×</button>
+        </div>
+        <div>
+          <label class="text-xs block mb-1" style="color: var(--text-muted);">Saldo actual en Banco General ($)</label>
+          <input type="number" id="ajuste-banco" inputmode="decimal" class="wg-input w-full px-3.5 py-2.5 text-sm tabular-nums" />
+        </div>
+        <div>
+          <label class="text-xs block mb-1" style="color: var(--text-muted);">Saldo actual del Colchón ($)</label>
+          <input type="number" id="ajuste-colchon" inputmode="decimal" class="wg-input w-full px-3.5 py-2.5 text-sm tabular-nums" />
+        </div>
+        <div>
+          <label class="text-xs block mb-1" style="color: var(--text-muted);">Meta deseada de ingreso semanal ($)</label>
+          <input type="number" id="ajuste-meta-sem" inputmode="decimal" class="wg-input w-full px-3.5 py-2.5 text-sm tabular-nums" />
+        </div>
+        <div>
+          <label class="text-xs block mb-1" style="color: var(--text-muted);">Tope semanal de gustos tras cubrir cuota fijos ($)</label>
+          <input type="number" id="ajuste-tope-gustos" inputmode="decimal" class="wg-input w-full px-3.5 py-2.5 text-sm tabular-nums" />
+        </div>
+        <button onclick="guardarAjustes()" class="btn-primary w-full font-semibold py-3 rounded-xl text-sm">Aplicar Cambios</button>
+      </div>
+    </div>
+
+    <div id="modal-cuenta" class="hidden modal-overlay">
+      <div class="wg-card w-full max-w-md p-5 space-y-4">
+        <div class="flex justify-between items-center">
+          <h2 class="text-lg font-bold" style="margin:0;">Cuenta y Respaldo</h2>
+          <button onclick="cerrarModal('modal-cuenta')" class="text-2xl leading-none px-1 btn-secondary rounded-lg">×</button>
+        </div>
+        <p class="text-xs leading-relaxed" style="color: var(--text-muted); margin:0;">
+          Sincronizado con Supabase y respaldo local automático. Cierre automático cada lunes a las 00:00.
+        </p>
+        <div class="wg-card-alt p-3.5 rounded-xl text-xs space-y-1 tabular-nums">
+          <div>Banco General: <strong id="cuenta-banco">$0</strong></div>
+          <div>Colchón actual: <strong id="cuenta-colchon">$300</strong></div>
+          <div>Semanas en histórico: <strong id="cuenta-semanas">0</strong></div>
+          <div>Cajitas / Metas activas: <strong id="cuenta-metas">4</strong></div>
+        </div>
+        <div class="pt-2 space-y-2" style="border-top: 1px solid var(--border-subtle);">
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportarRespaldoJSON()" class="btn-secondary py-2.5 px-3 rounded-xl text-xs font-semibold">Exportar (.json)</button>
+            <button onclick="document.getElementById('input-importar-json').click()" class="btn-secondary py-2.5 px-3 rounded-xl text-xs font-semibold">Importar (.json)</button>
+            <input type="file" id="input-importar-json" accept=".json,application/json" class="hidden" onchange="importarRespaldoJSON(event)" />
+          </div>
+        </div>
+        <button onclick="solicitarReinicioFabrica()" class="btn-danger w-full py-2.5 rounded-xl text-xs font-semibold">
+          Reiniciar datos a valores base
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://abshdbxdbpbhlyjlxmeh.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_uqKSSVMFyID6EZpVzeM_cw_1TCgYB-5';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const STORAGE_KEY = 'finxuz_v8_sb_cache';
+    const CINCO_ANOS_MS = 1825 * 24 * 60 * 60 * 1000;
+
+    const DATOS_INICIALES = {
+      tema: 'dark',
+      bancoGeneral: 0,
+      colchon: 300,
+      topeGustosSemanal: 500,
+      metaIngresoSemanal: 3000,
+      semanaActualKey: null,
+      movimientos: [],
+      historialSemanas: [],
+      deudas: [],
+      metas: []
+    };
+
+    let state = structuredClone(DATOS_INICIALES);
+    let currentUser = null;
+    let tipoActual = 'ingreso';
+    let tabActual = 'movimientos';
+    let pantallaActual = 'inicio';
+    let gastoPendienteColchon = null;
+    let toastTimer = null;
+    let filtroHistMes = 'todos';
+    let filtroHistSemana = 'todas';
+
+    function mostrarAviso(texto) {
+      const el = document.getElementById('toast-aviso');
+      el.textContent = texto;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function setSyncEstado(texto) {
+      const el = document.getElementById('estado-sync');
+      if (el) el.textContent = texto;
+    }
+
+    function abrirConfirmacion(subtitulo, titulo, mensaje, onConfirm) {
+      document.getElementById('confirm-subtitulo').textContent = subtitulo;
+      document.getElementById('confirm-titulo').textContent = titulo;
+      document.getElementById('confirm-mensaje').textContent = mensaje;
+      const btn = document.getElementById('confirm-btn-ok');
+      btn.onclick = () => {
+        cerrarModal('modal-confirmar');
+        onConfirm();
+      };
+      document.getElementById('modal-confirmar').classList.remove('hidden');
+    }
+
+    function formatearFechaLocalISO(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function obtenerLunesKey(fecha = new Date()) {
+      const d = new Date(fecha);
+      d.setHours(0, 0, 0, 0);
+      const dia = d.getDay();
+      const diff = (dia === 0 ? -6 : 1 - dia);
+      d.setDate(d.getDate() + diff);
+      return formatearFechaLocalISO(d);
+    }
+
+    function formatearRangoSemana(lunesKey) {
+      const [y, m, day] = String(lunesKey || formatearFechaLocalISO(new Date())).split('-').map(Number);
+      const inicio = new Date(y, m - 1, day, 0, 0, 0);
+      const fin = new Date(inicio);
+      fin.setDate(inicio.getDate() + 6);
+      const opts = { day: 'numeric', month: 'short' };
+      return `${inicio.toLocaleDateString('es-MX', opts)} – ${fin.toLocaleDateString('es-MX', opts)}`;
+    }
+
+    function formatearMontoConSigno(monto, signo) {
+      const val = Math.abs(Number(monto) || 0);
+      if (val === 0) return '$0';
+      return `${signo}$${val.toLocaleString('es-MX')}`;
+    }
+
+    function purgarHistorico5Anos() {
+      const limiteMs = Date.now() - CINCO_ANOS_MS;
+      state.historialSemanas = state.historialSemanas.filter(s => (s.timestampCierre || Date.now()) >= limiteMs);
+    }
+
+    // --- AUTENTICACIÓN Y SINCRONIZACIÓN SUPABASE ---
+    async function iniciarSesionSupabase() {
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const errEl = document.getElementById('auth-error');
+      const btn = document.getElementById('btn-login');
+
+      errEl.classList.add('hidden');
+      if (!email || !password) {
+        errEl.textContent = 'Ingresa tu correo y contraseña.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Conectando...';
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      btn.disabled = false;
+      btn.textContent = 'Entrar a mi cuenta';
+
+      if (error) {
+        errEl.textContent = error.message || 'No se pudo iniciar sesión.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      currentUser = data.user;
+      await cargarDesdeSupabase();
+    }
+
+    async function cerrarSesionSupabase() {
+      await sb.auth.signOut();
+      currentUser = null;
+      document.getElementById('app-autenticada').classList.add('hidden');
+      document.getElementById('pantalla-auth').classList.remove('hidden');
+      setSyncEstado('Desconectado');
+    }
+
+    async function cargarDesdeSupabase() {
+      if (!currentUser) return;
+      setSyncEstado('Sincronizando...');
+
+      const lunesActual = obtenerLunesKey(new Date());
+
+      const [{ data: cfg }, { data: pagos }, { data: cajitas }, { data: movs }, { data: hist }] = await Promise.all([
+        sb.from('finxuz_config').select('*').eq('user_id', currentUser.id).maybeSingle(),
+        sb.from('pagos_mes').select('*').eq('user_id', currentUser.id).order('orden', { ascending: true }).order('id', { ascending: true }),
+        sb.from('cajitas').select('*').eq('user_id', currentUser.id).order('id', { ascending: true }),
+        sb.from('movimientos').select('*').eq('user_id', currentUser.id).order('id', { ascending: false }),
+        sb.from('semanas_archivo').select('*').eq('user_id', currentUser.id).order('semana_key', { ascending: false })
+      ]);
+
+      let configRow = cfg;
+      if (!configRow) {
+        const { data: createdCfg } = await sb.from('finxuz_config').insert({
+          user_id: currentUser.id,
+          tema: 'dark',
+          banco_general: 0,
+          colchon: 300,
+          tope_gustos_semanal: 500,
+          meta_ingreso_semanal: 3000,
+          semana_actual_key: lunesActual
+        }).select().single();
+        configRow = createdCfg;
+      }
+
+      const semanaActivaKey = configRow?.semana_actual_key || lunesActual;
+
+      state = {
+        tema: configRow?.tema || 'dark',
+        bancoGeneral: Number(configRow?.banco_general ?? 0),
+        colchon: Number(configRow?.colchon ?? 300),
+        topeGustosSemanal: Number(configRow?.tope_gustos_semanal ?? 500),
+        metaIngresoSemanal: Number(configRow?.meta_ingreso_semanal ?? 3000),
+        semanaActualKey: semanaActivaKey,
+        deudas: (pagos || []).map(p => ({
+          id: p.id,
+          nombre: p.nombre,
+          monto: Number(p.monto),
+          pagado: Boolean(p.pagado)
+        })),
+        metas: (cajitas || []).map(c => ({
+          id: c.id,
+          nombre: c.nombre,
+          nota: c.nota || '',
+          actual: Number(c.actual),
+          objetivo: Number(c.objetivo),
+          aportes: []
+        })),
+        movimientos: (movs || [])
+          .filter(m => m.semana_key === semanaActivaKey)
+          .map(m => ({
+            id: m.id,
+            tipo: m.tipo,
+            direccion: m.direccion,
+            monto: Number(m.monto),
+            rubro: m.rubro,
+            etiquetaRubro: m.etiqueta_rubro,
+            deudaIdAsociada: m.pago_mes_id,
+            metaIdAsociada: m.cajita_id,
+            usadoColchon: Number(m.usado_colchon || 0),
+            nota: m.nota,
+            fecha: m.fecha_etiqueta || ''
+          })),
+        historialSemanas: (hist || []).map(h => ({
+          id: h.id,
+          semanaKey: h.semana_key,
+          etiqueta: h.etiqueta,
+          ingresos: Number(h.ingresos || 0),
+          gastos: Number(h.gastos || 0),
+          movimientos: Array.isArray(h.movimientos_json) ? h.movimientos_json : [],
+          timestampCierre: h.cerrado_en ? new Date(h.cerrado_en).getTime() : Date.now()
+        }))
+      };
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      document.getElementById('pantalla-auth').classList.add('hidden');
+      document.getElementById('app-autenticada').classList.remove('hidden');
+      aplicarTema();
+      cambiarTab(tabActual);
+      render();
+      setSyncEstado('Nube OK');
+
+      if (lunesActual !== state.semanaActualKey) {
+        await ejecutarCorteSemanalSupabase(lunesActual);
+      }
+    }
+
+    async function ejecutarCorteSemanalSupabase(lunesActual) {
+      if (!currentUser) return;
+      const keyAnterior = state.semanaActualKey;
+      const movsCerrar = structuredClone(state.movimientos || []);
+      const ingCerrar = movsCerrar.filter(m => m.tipo === 'ingreso').reduce((a, b) => a + b.monto, 0);
+      const gasCerrar = movsCerrar.filter(m => m.tipo === 'gasto').reduce((a, b) => a + b.monto, 0);
+
+      await sb.from('semanas_archivo').upsert({
+        user_id: currentUser.id,
+        semana_key: keyAnterior,
+        etiqueta: formatearRangoSemana(keyAnterior),
+        ingresos: ingCerrar,
+        gastos: gasCerrar,
+        movimientos_json: movsCerrar,
+        cerrado_en: new Date().toISOString()
+      }, { onConflict: 'user_id,semana_key' });
+
+      await sb.from('finxuz_config').update({
+        semana_actual_key: lunesActual,
+        updated_at: new Date().toISOString()
+      }).eq('user_id', currentUser.id);
+
+      await cargarDesdeSupabase();
+      mostrarAviso('Nueva semana iniciada · Semana anterior archivada');
+    }
+
+    async function sincronizarConfigSupabase() {
+      if (!currentUser) return;
+      setSyncEstado('Guardando...');
+      const { error } = await sb.from('finxuz_config').update({
+        tema: state.tema,
+        banco_general: state.bancoGeneral,
+        colchon: state.colchon,
+        tope_gustos_semanal: state.topeGustosSemanal,
+        meta_ingreso_semanal: state.metaIngresoSemanal,
+        semana_actual_key: state.semanaActualKey || obtenerLunesKey(),
+        updated_at: new Date().toISOString()
+      }).eq('user_id', currentUser.id);
+
+      setSyncEstado(error ? 'Error sync' : 'Nube OK');
+    }
+
+    function aplicarTema() {
+      const html = document.documentElement;
+      const metaTheme = document.getElementById('meta-theme-color');
+      if (state.tema === 'dark') {
+        html.classList.add('dark');
+        document.getElementById('drawer-tema-label').textContent = 'Cambiar a Claro';
+        if (metaTheme) metaTheme.setAttribute('content', '#0F1115');
+      } else {
+        html.classList.remove('dark');
+        document.getElementById('drawer-tema-label').textContent = 'Cambiar a Oscuro';
+        if (metaTheme) metaTheme.setAttribute('content', '#FAF8F2');
+      }
+    }
+
+    async function toggleTema() {
+      state.tema = state.tema === 'dark' ? 'light' : 'dark';
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      aplicarTema();
+      await sincronizarConfigSupabase();
+    }
+
+    function abrirDrawer() {
+      document.getElementById('drawer-backdrop').classList.remove('hidden');
+      document.getElementById('drawer-menu').classList.add('open');
+    }
+
+    function cerrarDrawer() {
+      document.getElementById('drawer-backdrop').classList.add('hidden');
+      document.getElementById('drawer-menu').classList.remove('open');
+    }
+
+    function cerrarModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function abrirPantalla(nombre) {
+      pantallaActual = nombre;
+      document.getElementById('pantalla-inicio').classList.toggle('hidden', nombre !== 'inicio');
+      document.getElementById('pantalla-historico').classList.toggle('hidden', nombre !== 'historico');
+      document.getElementById('pantalla-proyeccion').classList.toggle('hidden', nombre !== 'proyeccion');
+
+      const titulo = document.getElementById('titulo-pantalla');
+      if (nombre === 'inicio') titulo.textContent = 'Banco General';
+      else if (nombre === 'historico') titulo.textContent = 'Histórico · 5 años';
+      else if (nombre === 'proyeccion') titulo.textContent = 'Proyección de Cajitas';
+      render();
+    }
+
+    // --- MOTOR CONTABLE DINÁMICO ---
+    function calcularMetricas() {
+      const ingresosBrutosSemana = state.movimientos
+        .filter(m => m.tipo === 'ingreso')
+        .reduce((acc, m) => acc + m.monto, 0);
+
+      const enviadoACajitasSemana = state.movimientos
+        .filter(m => m.tipo === 'transferencia' && m.direccion === 'a_meta')
+        .reduce((acc, m) => acc + m.monto, 0);
+
+      const retiradoDeCajitasSemana = state.movimientos
+        .filter(m => m.tipo === 'transferencia' && m.direccion === 'desde_meta')
+        .reduce((acc, m) => acc + m.monto, 0);
+
+      const netoInmovilizadoCajitasSemana = enviadoACajitasSemana - retiradoDeCajitasSemana;
+      const ingresosSemana = Math.max(0, ingresosBrutosSemana - netoInmovilizadoCajitasSemana);
+
+      const gastosGustos = state.movimientos
+        .filter(m => m.tipo === 'gasto' && m.rubro === 'gusto')
+        .reduce((acc, m) => acc + m.monto, 0);
+
+      const gastosCuotaSemanal = state.movimientos
+        .filter(m => m.tipo === 'gasto' && m.rubro === 'cuota_semanal')
+        .reduce((acc, m) => acc + m.monto, 0);
+
+      const totalMetas = state.metas.reduce((acc, m) => acc + m.actual, 0);
+      const baseGastosFijos = state.deudas.reduce((acc, d) => acc + (Number(d.monto) || 0), 0);
+      const ingresoMensualRef = state.metaIngresoSemanal * 4;
+
+      const cuotaFijosSemanal = baseGastosFijos / 4;
+      const extraTrasFijos = Math.max(0, ingresosSemana - cuotaFijosSemanal);
+      const desbloqueadoGustos = Math.min(state.topeGustosSemanal, extraTrasFijos);
+      const margenGanadoGustos = Math.max(0, desbloqueadoGustos - gastosGustos);
+
+      const cuotaRealSemanal = cuotaFijosSemanal + state.topeGustosSemanal;
+      const sobranteTrasCuotaReal = Math.max(0, ingresosSemana - cuotaRealSemanal);
+      const disponibleAhorroInversion = Math.max(0, sobranteTrasCuotaReal - gastosCuotaSemanal);
+
+      const apartadoGastosFijos = Math.max(0, baseGastosFijos - gastosCuotaSemanal);
+      const extraNoDeudas = disponibleAhorroInversion;
+
+      const totalEgresosSemana = gastosGustos + gastosCuotaSemanal;
+      const restanteSemanaPagos = ingresosSemana - totalEgresosSemana;
+
+      const comprometidoSemanaBanco = Math.min(state.bancoGeneral, cuotaRealSemanal);
+      const disponibleOtrasCosasBanco = Math.max(0, state.bancoGeneral - cuotaRealSemanal);
+
+      return {
+        netoInmovilizadoCajitasSemana,
+        ingresosSemana,
+        gastosGustos,
+        gastosCuotaSemanal,
+        totalEgresosSemana,
+        totalMetas,
+        ingresoMensualRef,
+        baseGastosFijos,
+        cuotaFijosSemanal,
+        cuotaRealSemanal,
+        apartadoGastosFijos,
+        extraNoDeudas,
+        restanteSemanaPagos,
+        comprometidoSemanaBanco,
+        disponibleOtrasCosasBanco,
+        desbloqueadoGustos,
+        margenGanadoGustos
+      };
+    }
+
+    // --- MOVIMIENTOS ---
+    function abrirModal(tipo) {
+      tipoActual = tipo;
+      document.getElementById('modal').classList.remove('hidden');
+      document.getElementById('modal-titulo').textContent = tipo === 'ingreso' ? '+ Ingreso a Banco General' : '- Gasto / Pago';
+      const select = document.getElementById('input-rubro');
+
+      if (tipo === 'ingreso') {
+        document.getElementById('label-rubro').textContent = 'Origen del ingreso';
+        select.innerHTML = `
+          <option value="reparto">Reparto / Trabajo (Suma a cuota semanal)</option>
+          <option value="extra">Ingreso Extra</option>
+        `;
+      } else {
+        document.getElementById('label-rubro').textContent = 'Rubro del gasto';
+        select.innerHTML = `
+          <option value="gusto">Gustos (Sujeto a margen ganado)</option>
+          <option value="cuota_semanal">Pago / Operación (Descuenta de semana y Banco)</option>
+        `;
+      }
+
+      document.getElementById('input-monto').value = '';
+      document.getElementById('input-nota').value = '';
+      document.getElementById('input-monto').focus();
+    }
+
+    async function guardarMovimiento() {
+      const monto = parseFloat(document.getElementById('input-monto').value);
+      const rubro = document.getElementById('input-rubro').value;
+      const notaInput = document.getElementById('input-nota').value.trim();
+
+      if (!monto || monto <= 0) return mostrarAviso('Ingresa un monto válido');
+
+      const fechaTexto = new Date().toLocaleDateString('es-MX', {
+        weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+      });
+
+      if (tipoActual === 'gasto' && rubro === 'gusto') {
+        const { margenGanadoGustos } = calcularMetricas();
+        const disponibleReal = Math.max(0, margenGanadoGustos);
+        if (monto > disponibleReal) {
+          const faltante = monto - disponibleReal;
+          if (state.colchon >= faltante) {
+            gastoPendienteColchon = {
+              monto,
+              rubro,
+              nota: notaInput || 'Gustos',
+              fechaTexto,
+              tomarDelColchon: faltante
+            };
+            cerrarModal('modal');
+            document.getElementById('texto-confirmar-colchon').textContent =
+              `Tu margen ganado de gustos disponible es de $${disponibleReal.toLocaleString('es-MX')}. ` +
+              `Para cubrir $${monto.toLocaleString('es-MX')} se tomarán $${faltante.toLocaleString('es-MX')} de tu Colchón ` +
+              `(quedarán $${(state.colchon - faltante).toLocaleString('es-MX')} en el Colchón).`;
+            document.getElementById('modal-colchon').classList.remove('hidden');
+            return;
+          } else {
+            return mostrarAviso(`Faltan $${faltante.toLocaleString('es-MX')} de margen y tu Colchón tiene $${state.colchon.toLocaleString('es-MX')}.`);
+          }
+        }
+      }
+
+      if (tipoActual === 'gasto' && state.bancoGeneral < monto) {
+        return mostrarAviso(`Saldo insuficiente en Banco General ($${state.bancoGeneral.toLocaleString('es-MX')}).`);
+      }
+
+      await aplicarMovimiento(tipoActual, monto, rubro, notaInput, fechaTexto, 0);
+      cerrarModal('modal');
+      mostrarAviso(tipoActual === 'ingreso' ? 'Ingreso sumado al Banco General' : 'Gasto descontado de semana y Banco');
+    }
+
+    async function confirmarUsoColchon() {
+      if (!gastoPendienteColchon) return;
+      const { monto, rubro, nota, fechaTexto, tomarDelColchon } = gastoPendienteColchon;
+      const parteBanco = monto - tomarDelColchon;
+
+      if (state.bancoGeneral < parteBanco) {
+        gastoPendienteColchon = null;
+        document.getElementById('modal-colchon').classList.add('hidden');
+        return mostrarAviso(`Saldo insuficiente en Banco General ($${state.bancoGeneral.toLocaleString('es-MX')}).`);
+      }
+
+      state.colchon = Math.max(0, state.colchon - tomarDelColchon);
+      gastoPendienteColchon = null;
+      document.getElementById('modal-colchon').classList.add('hidden');
+      await aplicarMovimiento('gasto', monto, rubro, `${nota} (Colchón -$${tomarDelColchon})`, fechaTexto, tomarDelColchon);
+      mostrarAviso('Gasto registrado usando respaldo del Colchón');
+    }
+
+    function cancelarUsoColchon() {
+      gastoPendienteColchon = null;
+      document.getElementById('modal-colchon').classList.add('hidden');
+    }
+
+    async function aplicarMovimiento(tipo, monto, rubro, notaInput, fechaTexto, usadoColchon, deudaIdAsociada = null) {
+      let etiquetaRubro = rubro;
+
+      if (tipo === 'ingreso') {
+        state.bancoGeneral += monto;
+        etiquetaRubro = rubro === 'extra' ? 'Ingreso Extra' : 'Reparto / Trabajo';
+      } else if (tipo === 'gasto') {
+        const descuentoBanco = Math.max(0, monto - (usadoColchon || 0));
+        state.bancoGeneral = Math.max(0, state.bancoGeneral - descuentoBanco);
+        etiquetaRubro = rubro === 'gusto'
+          ? 'Gustos'
+          : deudaIdAsociada
+            ? 'Pago del Mes'
+            : 'Pago / Operación';
+      }
+
+      const notaFinal = notaInput || etiquetaRubro;
+      const semKey = state.semanaActualKey || obtenerLunesKey();
+
+      if (currentUser) {
+        const { data: inserted } = await sb.from('movimientos').insert({
+          user_id: currentUser.id,
+          semana_key: semKey,
+          tipo,
+          rubro,
+          etiqueta_rubro: etiquetaRubro,
+          monto,
+          usado_colchon: usadoColchon || 0,
+          nota: notaFinal,
+          pago_mes_id: deudaIdAsociada,
+          fecha_etiqueta: fechaTexto
+        }).select().single();
+
+        state.movimientos.unshift({
+          id: inserted ? inserted.id : Date.now(),
+          tipo,
+          monto,
+          rubro,
+          etiquetaRubro,
+          deudaIdAsociada,
+          usadoColchon: usadoColchon || 0,
+          nota: notaFinal,
+          fecha: fechaTexto
+        });
+        await sincronizarConfigSupabase();
+      } else {
+        state.movimientos.unshift({
+          id: Date.now(),
+          tipo,
+          monto,
+          rubro,
+          etiquetaRubro,
+          deudaIdAsociada,
+          usadoColchon: usadoColchon || 0,
+          nota: notaFinal,
+          fecha: fechaTexto
+        });
+      }
+
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+    }
+
+    // --- TRANSFERENCIAS INTERNAS (BANCO GENERAL <-> CAJITAS) ---
+    function abrirModalTransferencia(metaIdPreseleccionada = null, direccionPre = 'a_meta') {
+      if (!state.metas.length) return mostrarAviso('Crea primero una Cajita / Meta');
+      document.getElementById('modal-transferencia').classList.remove('hidden');
+      document.getElementById('transf-direccion').value = direccionPre;
+
+      const sel = document.getElementById('transf-meta-id');
+      sel.innerHTML = state.metas.map(m =>
+        `<option value="${m.id}" ${String(m.id) === String(metaIdPreseleccionada) ? 'selected' : ''}>${m.nombre} ($${m.actual.toLocaleString('es-MX')})</option>`
+      ).join('');
+
+      document.getElementById('transf-monto').value = '';
+      document.getElementById('transf-nota').value = '';
+      actualizarInfoTransferencia();
+      document.getElementById('transf-monto').focus();
+    }
+
+    function actualizarInfoTransferencia() {
+      const dir = document.getElementById('transf-direccion').value;
+      const metaId = Number(document.getElementById('transf-meta-id').value);
+      const metaObj = state.metas.find(m => m.id === metaId);
+      const infoEl = document.getElementById('transf-disponible-info');
+
+      if (dir === 'a_meta') {
+        infoEl.innerHTML = `Disponible en Banco General: <strong style="color: var(--text-main);">$${state.bancoGeneral.toLocaleString('es-MX')}</strong>`;
+      } else {
+        const saldoMeta = metaObj ? metaObj.actual : 0;
+        infoEl.innerHTML = `Disponible en Cajita "${metaObj ? metaObj.nombre : ''}": <strong style="color: var(--text-main);">$${saldoMeta.toLocaleString('es-MX')}</strong>`;
+      }
+    }
+
+    async function ejecutarTransferencia() {
+      const dir = document.getElementById('transf-direccion').value;
+      const metaId = Number(document.getElementById('transf-meta-id').value);
+      const monto = parseFloat(document.getElementById('transf-monto').value);
+      const notaInput = document.getElementById('transf-nota').value.trim();
+
+      if (!monto || monto <= 0) return mostrarAviso('Ingresa un monto válido');
+      const metaObj = state.metas.find(m => m.id === metaId);
+      if (!metaObj) return mostrarAviso('Selecciona una Cajita válida');
+
+      const fechaTexto = new Date().toLocaleDateString('es-MX', {
+        weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+      });
+
+      if (dir === 'a_meta') {
+        if (state.bancoGeneral < monto) {
+          return mostrarAviso(`No tienes suficiente saldo en Banco General ($${state.bancoGeneral.toLocaleString('es-MX')}).`);
+        }
+        state.bancoGeneral -= monto;
+        metaObj.actual += monto;
+        const notaFinal = notaInput || `Apartado a ${metaObj.nombre}`;
+        const etiqueta = `Cajita: ${metaObj.nombre}`;
+
+        if (currentUser) {
+          await sb.from('cajitas').update({ actual: metaObj.actual }).eq('id', metaObj.id).eq('user_id', currentUser.id);
+          const { data: ins } = await sb.from('movimientos').insert({
+            user_id: currentUser.id,
+            semana_key: state.semanaActualKey || obtenerLunesKey(),
+            tipo: 'transferencia',
+            direccion: 'a_meta',
+            rubro: `meta_${metaObj.id}`,
+            etiqueta_rubro: etiqueta,
+            monto,
+            nota: notaFinal,
+            cajita_id: metaObj.id,
+            fecha_etiqueta: fechaTexto
+          }).select().single();
+
+          state.movimientos.unshift({
+            id: ins ? ins.id : Date.now(),
+            tipo: 'transferencia',
+            direccion: 'a_meta',
+            monto,
+            rubro: `meta_${metaObj.id}`,
+            etiquetaRubro: etiqueta,
+            metaIdAsociada: metaObj.id,
+            nota: notaFinal,
+            fecha: fechaTexto
+          });
+          await sincronizarConfigSupabase();
+        }
+        cerrarModal('modal-transferencia');
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        render();
+        mostrarAviso(`$${monto.toLocaleString('es-MX')} movidos a ${metaObj.nombre}`);
+      } else {
+        if (metaObj.actual < monto) {
+          return mostrarAviso(`La Cajita solo tiene $${metaObj.actual.toLocaleString('es-MX')} disponibles.`);
+        }
+        metaObj.actual -= monto;
+        state.bancoGeneral += monto;
+        const notaFinal = notaInput || `Retiro desde ${metaObj.nombre}`;
+        const etiqueta = `Retiro de: ${metaObj.nombre}`;
+
+        if (currentUser) {
+          await sb.from('cajitas').update({ actual: metaObj.actual }).eq('id', metaObj.id).eq('user_id', currentUser.id);
+          const { data: ins } = await sb.from('movimientos').insert({
+            user_id: currentUser.id,
+            semana_key: state.semanaActualKey || obtenerLunesKey(),
+            tipo: 'transferencia',
+            direccion: 'desde_meta',
+            rubro: `meta_${metaObj.id}`,
+            etiqueta_rubro: etiqueta,
+            monto,
+            nota: notaFinal,
+            cajita_id: metaObj.id,
+            fecha_etiqueta: fechaTexto
+          }).select().single();
+
+          state.movimientos.unshift({
+            id: ins ? ins.id : Date.now(),
+            tipo: 'transferencia',
+            direccion: 'desde_meta',
+            monto,
+            rubro: `meta_${metaObj.id}`,
+            etiquetaRubro: etiqueta,
+            metaIdAsociada: metaObj.id,
+            nota: notaFinal,
+            fecha: fechaTexto
+          });
+          await sincronizarConfigSupabase();
+        }
+        cerrarModal('modal-transferencia');
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        render();
+        mostrarAviso(`Retirados $${monto.toLocaleString('es-MX')} al Banco General`);
+      }
+    }
+
+    async function eliminarMovimiento(id) {
+      const mov = state.movimientos.find(m => m.id === id);
+      if (!mov) return;
+
+      if (mov.tipo === 'ingreso') {
+        state.bancoGeneral = Math.max(0, state.bancoGeneral - mov.monto);
+      } else if (mov.tipo === 'gasto') {
+        const devolverBanco = Math.max(0, mov.monto - (mov.usadoColchon || 0));
+        state.bancoGeneral += devolverBanco;
+        if (mov.usadoColchon > 0) state.colchon += mov.usadoColchon;
+        if (mov.deudaIdAsociada) {
+          const d = state.deudas.find(x => x.id === mov.deudaIdAsociada);
+          if (d) {
+            d.pagado = false;
+            if (currentUser) await sb.from('pagos_mes').update({ pagado: false }).eq('id', d.id).eq('user_id', currentUser.id);
+          }
+        }
+      } else if (mov.tipo === 'transferencia' && mov.metaIdAsociada) {
+        const metaObj = state.metas.find(m => m.id === mov.metaIdAsociada);
+        if (mov.direccion === 'a_meta') {
+          state.bancoGeneral += mov.monto;
+          if (metaObj) metaObj.actual = Math.max(0, metaObj.actual - mov.monto);
+        } else {
+          state.bancoGeneral = Math.max(0, state.bancoGeneral - mov.monto);
+          if (metaObj) metaObj.actual += mov.monto;
+        }
+        if (metaObj && currentUser) {
+          await sb.from('cajitas').update({ actual: metaObj.actual }).eq('id', metaObj.id).eq('user_id', currentUser.id);
+        }
+      }
+
+      if (currentUser) {
+        await sb.from('movimientos').delete().eq('id', id).eq('user_id', currentUser.id);
+        await sincronizarConfigSupabase();
+      }
+
+      state.movimientos = state.movimientos.filter(m => m.id !== id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+      mostrarAviso('Movimiento revertido y eliminado');
+    }
+
+    // --- PAGOS MES ---
+    function abrirModalDeuda(id = null) {
+      document.getElementById('modal-deuda').classList.remove('hidden');
+      if (id) {
+        const d = state.deudas.find(x => x.id === id);
+        document.getElementById('modal-deuda-titulo').textContent = 'Editar Pago';
+        document.getElementById('deuda-edit-id').value = d.id;
+        document.getElementById('deuda-nombre').value = d.nombre;
+        document.getElementById('deuda-monto').value = d.monto;
+      } else {
+        document.getElementById('modal-deuda-titulo').textContent = 'Nuevo Pago';
+        document.getElementById('deuda-edit-id').value = '';
+        document.getElementById('deuda-nombre').value = '';
+        document.getElementById('deuda-monto').value = '';
+      }
+    }
+
+    async function guardarDeuda() {
+      const id = document.getElementById('deuda-edit-id').value;
+      const nombre = document.getElementById('deuda-nombre').value.trim();
+      const monto = parseFloat(document.getElementById('deuda-monto').value);
+      if (!nombre || isNaN(monto) || monto <= 0) return mostrarAviso('Completa concepto y monto válido');
+
+      if (id) {
+        const d = state.deudas.find(x => x.id === Number(id));
+        if (d) {
+          d.nombre = nombre;
+          d.monto = monto;
+          if (currentUser) await sb.from('pagos_mes').update({ nombre, monto }).eq('id', d.id).eq('user_id', currentUser.id);
+        }
+      } else if (currentUser) {
+        const { data: ins } = await sb.from('pagos_mes').insert({
+          user_id: currentUser.id,
+          nombre,
+          monto,
+          pagado: false,
+          orden: state.deudas.length + 1
+        }).select().single();
+        if (ins) state.deudas.push({ id: ins.id, nombre: ins.nombre, monto: Number(ins.monto), pagado: false });
+      }
+
+      cerrarModal('modal-deuda');
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+      mostrarAviso('Pago guardado · Cuota semanal actualizada');
+    }
+
+    async function eliminarDeuda(e, id) {
+      e.stopPropagation();
+      if (currentUser) await sb.from('pagos_mes').delete().eq('id', id).eq('user_id', currentUser.id);
+      state.deudas = state.deudas.filter(d => d.id !== id);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+      mostrarAviso('Pago eliminado · Cuota semanal actualizada');
+    }
+
+    async function toggleDeuda(id) {
+      const d = state.deudas.find(x => x.id === id);
+      if (!d) return;
+
+      const fechaTexto = new Date().toLocaleDateString('es-MX', {
+        weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+      });
+
+      if (!d.pagado) {
+        if (state.bancoGeneral < d.monto) {
+          return mostrarAviso(`Saldo insuficiente en Banco General ($${state.bancoGeneral.toLocaleString('es-MX')}).`);
+        }
+        d.pagado = true;
+        if (currentUser) await sb.from('pagos_mes').update({ pagado: true }).eq('id', d.id).eq('user_id', currentUser.id);
+        await aplicarMovimiento('gasto', d.monto, 'cuota_semanal', `Pago mes: ${d.nombre}`, fechaTexto, 0, d.id);
+        mostrarAviso(`"${d.nombre}" (-$${d.monto.toLocaleString('es-MX')}) descontado de tu semana`);
+      } else {
+        d.pagado = false;
+        if (currentUser) await sb.from('pagos_mes').update({ pagado: false }).eq('id', d.id).eq('user_id', currentUser.id);
+        const movAsociado = state.movimientos.find(m => m.deudaIdAsociada === d.id);
+        if (movAsociado) {
+          await eliminarMovimiento(movAsociado.id);
+        } else {
+          state.bancoGeneral += d.monto;
+          await sincronizarConfigSupabase();
+          render();
+          mostrarAviso(`"${d.nombre}" desmarcado`);
+        }
+      }
+    }
+
+    // --- CAJITAS ---
+    function abrirModalMeta(id = null) {
+      document.getElementById('modal-meta').classList.remove('hidden');
+      if (id) {
+        const m = state.metas.find(x => x.id === id);
+        document.getElementById('modal-meta-titulo').textContent = 'Editar Cajita';
+        document.getElementById('meta-edit-id').value = m.id;
+        document.getElementById('meta-nombre').value = m.nombre;
+        document.getElementById('meta-nota').value = m.nota || '';
+        document.getElementById('meta-actual').value = m.actual;
+        document.getElementById('meta-objetivo').value = m.objetivo;
+      } else {
+        document.getElementById('modal-meta-titulo').textContent = 'Nueva Cajita';
+        document.getElementById('meta-edit-id').value = '';
+        document.getElementById('meta-nombre').value = '';
+        document.getElementById('meta-nota').value = 'Meta 2027';
+        document.getElementById('meta-actual').value = '0';
+        document.getElementById('meta-objetivo').value = '';
+      }
+    }
+
+    async function guardarMeta() {
+      const id = document.getElementById('meta-edit-id').value;
+      const nombre = document.getElementById('meta-nombre').value.trim();
+      const nota = document.getElementById('meta-nota').value.trim() || 'Meta 2027';
+      const actual = parseFloat(document.getElementById('meta-actual').value) || 0;
+      const objetivo = parseFloat(document.getElementById('meta-objetivo').value);
+      if (!nombre || isNaN(objetivo) || objetivo <= 0) return mostrarAviso('Ingresa nombre y objetivo válido');
+
+      if (id) {
+        const m = state.metas.find(x => x.id === Number(id));
+        if (m) {
+          m.nombre = nombre; m.nota = nota; m.actual = actual; m.objetivo = objetivo;
+          if (currentUser) await sb.from('cajitas').update({ nombre, nota, actual, objetivo }).eq('id', m.id).eq('user_id', currentUser.id);
+        }
+      } else if (currentUser) {
+        const { data: ins } = await sb.from('cajitas').insert({
+          user_id: currentUser.id, nombre, nota, actual, objetivo
+        }).select().single();
+        if (ins) state.metas.push({ id: ins.id, nombre: ins.nombre, nota: ins.nota, actual: Number(ins.actual), objetivo: Number(ins.objetivo), aportes: [] });
+      }
+
+      cerrarModal('modal-meta');
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+      mostrarAviso('Cajita guardada');
+    }
+
+    function eliminarMeta(id) {
+      const m = state.metas.find(x => x.id === id);
+      if (!m) return;
+      abrirConfirmacion(
+        'Cajitas',
+        '¿Eliminar esta Cajita?',
+        `Se eliminará "${m.nombre}". Si tiene saldo ($${m.actual.toLocaleString('es-MX')}), se regresará a tu Banco General.`,
+        async () => {
+          state.bancoGeneral += (m.actual || 0);
+          if (currentUser) {
+            await sb.from('cajitas').delete().eq('id', id).eq('user_id', currentUser.id);
+            await sincronizarConfigSupabase();
+          }
+          state.metas = state.metas.filter(item => item.id !== id);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          render();
+          mostrarAviso('Cajita eliminada y saldo devuelto al Banco General');
+        }
+      );
+    }
+
+    // --- AJUSTES Y CUENTA ---
+    function abrirAjustesSemana() {
+      document.getElementById('modal-ajustes').classList.remove('hidden');
+      document.getElementById('ajuste-banco').value = state.bancoGeneral;
+      document.getElementById('ajuste-colchon').value = state.colchon;
+      document.getElementById('ajuste-meta-sem').value = state.metaIngresoSemanal;
+      document.getElementById('ajuste-tope-gustos').value = state.topeGustosSemanal;
+    }
+
+    async function guardarAjustes() {
+      const banco = parseFloat(document.getElementById('ajuste-banco').value);
+      const colchon = parseFloat(document.getElementById('ajuste-colchon').value);
+      const metaSem = parseFloat(document.getElementById('ajuste-meta-sem').value);
+      const topeGustos = parseFloat(document.getElementById('ajuste-tope-gustos').value);
+      if (isNaN(banco) || banco < 0 || isNaN(colchon) || colchon < 0 || !metaSem || metaSem <= 0 || isNaN(topeGustos) || topeGustos < 0) {
+        return mostrarAviso('Verifica que los valores sean válidos');
+      }
+      state.bancoGeneral = banco;
+      state.colchon = colchon;
+      state.metaIngresoSemanal = metaSem;
+      state.topeGustosSemanal = topeGustos;
+      cerrarModal('modal-ajustes');
+      await sincronizarConfigSupabase();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+      mostrarAviso('Ajustes aplicados');
+    }
+
+    function abrirModalCuenta() {
+      document.getElementById('modal-cuenta').classList.remove('hidden');
+      document.getElementById('cuenta-banco').textContent = `$${state.bancoGeneral.toLocaleString('es-MX')}`;
+      document.getElementById('cuenta-colchon').textContent = `$${state.colchon.toLocaleString('es-MX')}`;
+      document.getElementById('cuenta-semanas').textContent = state.historialSemanas.length;
+      document.getElementById('cuenta-metas').textContent = state.metas.length;
+    }
+
+    function exportarRespaldoJSON() {
+      const payload = JSON.stringify(state, null, 2);
+      const blob = new Blob([payload], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `finxuz-respaldo-${formatearFechaLocalISO(new Date())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      mostrarAviso('Respaldo descargado');
+    }
+
+    function importarRespaldoJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.movimientos) || !Array.isArray(parsed.deudas) || !Array.isArray(parsed.metas)) {
+            return mostrarAviso('Archivo de respaldo no válido');
+          }
+          state = { ...structuredClone(DATOS_INICIALES), ...parsed };
+          await sincronizarConfigSupabase();
+          render();
+          cerrarModal('modal-cuenta');
+          mostrarAviso('Respaldo restaurado');
+        } catch {
+          mostrarAviso('No se pudo leer el archivo JSON');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function solicitarReinicioFabrica() {
+      cerrarModal('modal-cuenta');
+      abrirConfirmacion(
+        'Restablecer',
+        '¿Reiniciar saldos base?',
+        'Tu Banco General pasará a $0 y el Colchón a $300 en Supabase.',
+        async () => {
+          state.bancoGeneral = 0;
+          state.colchon = 300;
+          await sincronizarConfigSupabase();
+          render();
+          mostrarAviso('Saldos base restablecidos');
+        }
+      );
+    }
+
+    function cambiarTab(tab) {
+      tabActual = tab;
+      ['movimientos', 'deudas', 'metas'].forEach(t => {
+        document.getElementById(`vista-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = 'btn-primary py-2 text-xs font-semibold rounded-xl';
+          btn.style.color = '';
+        } else {
+          btn.className = 'py-2 text-xs font-semibold rounded-xl';
+          btn.style.backgroundColor = 'transparent';
+          btn.style.color = 'var(--text-muted)';
+        }
+      });
+    }
+
+    // --- HISTÓRICO Y PROYECCIÓN ---
+    function obtenerMesKeyDesdeSemana(semanaKey) {
+      return (semanaKey || '').slice(0, 7);
+    }
+
+    function formatearEtiquetaMes(mesKey) {
+      if (!mesKey || mesKey === 'todos') return 'Todos los meses';
+      const [y, m] = mesKey.split('-').map(Number);
+      const fecha = new Date(y, m - 1, 1);
+      const texto = fecha.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
+      return texto.charAt(0).toUpperCase() + texto.slice(1);
+    }
+
+    function sincronizarSelectoresCalendario() {
+      const selMes = document.getElementById('filtro-hist-mes');
+      const selSem = document.getElementById('filtro-hist-semana');
+      if (!selMes || !selSem) return;
+
+      const mesesUnicos = [...new Set(
+        state.historialSemanas.map(s => obtenerMesKeyDesdeSemana(s.semanaKey)).filter(Boolean)
+      )].sort((a, b) => b.localeCompare(a));
+
+      if (filtroHistMes !== 'todos' && !mesesUnicos.includes(filtroHistMes)) filtroHistMes = 'todos';
+
+      selMes.innerHTML = `<option value="todos">Todos los meses</option>` + mesesUnicos.map(mKey =>
+        `<option value="${mKey}" ${filtroHistMes === mKey ? 'selected' : ''}>${formatearEtiquetaMes(mKey)}</option>`
+      ).join('');
+
+      const semanasDisponibles = state.historialSemanas.filter(s =>
+        filtroHistMes === 'todos' || obtenerMesKeyDesdeSemana(s.semanaKey) === filtroHistMes
+      );
+
+      if (filtroHistSemana !== 'todas' && !semanasDisponibles.some(s => String(s.id) === String(filtroHistSemana))) {
+        filtroHistSemana = 'todas';
+      }
+
+      selSem.innerHTML = `<option value="todas">Todas (${semanasDisponibles.length})</option>` + semanasDisponibles.map(s =>
+        `<option value="${s.id}" ${String(filtroHistSemana) === String(s.id) ? 'selected' : ''}>${s.etiqueta}</option>`
+      ).join('');
+    }
+
+    function alCambiarMesHistorico() {
+      filtroHistMes = document.getElementById('filtro-hist-mes').value;
+      filtroHistSemana = 'todas';
+      renderHistoricoYProyeccion();
+    }
+
+    function limpiarFiltroHistorico() {
+      filtroHistMes = 'todos';
+      filtroHistSemana = 'todas';
+      renderHistoricoYProyeccion();
+    }
+
+    function abrirModalHistoricoMov(semanaId) {
+      const sem = state.historialSemanas.find(s => s.id === semanaId);
+      if (!sem) return;
+      document.getElementById('hist-semana-id').value = sem.id;
+      document.getElementById('hist-modal-semana-label').textContent = sem.etiqueta;
+      document.getElementById('hist-tipo').value = 'ingreso';
+      actualizarRubrosHistorico();
+      document.getElementById('hist-monto').value = '';
+      document.getElementById('hist-nota').value = '';
+      document.getElementById('modal-historico-mov').classList.remove('hidden');
+      document.getElementById('hist-monto').focus();
+    }
+
+    function actualizarRubrosHistorico() {
+      const tipo = document.getElementById('hist-tipo').value;
+      const sel = document.getElementById('hist-rubro');
+      if (tipo === 'ingreso') {
+        sel.innerHTML = `<option value="reparto">Reparto / Trabajo</option><option value="extra">Ingreso Extra</option>`;
+      } else {
+        sel.innerHTML = `<option value="gusto">Gustos</option><option value="cuota_semanal">Pago / Operación</option>`;
+      }
+    }
+
+    async function guardarMovimientoHistoricoModal() {
+      const semanaId = Number(document.getElementById('hist-semana-id').value);
+      const tipo = document.getElementById('hist-tipo').value;
+      const rubro = document.getElementById('hist-rubro').value;
+      const monto = parseFloat(document.getElementById('hist-monto').value);
+      const nota = document.getElementById('hist-nota').value.trim();
+
+      if (!monto || monto <= 0) return mostrarAviso('Ingresa un monto válido');
+      const sem = state.historialSemanas.find(s => s.id === semanaId);
+      if (!sem) return;
+
+      const etiquetaRubro = rubro === 'gusto' ? 'Gustos' : rubro === 'cuota_semanal' ? 'Pago / Operación' : rubro === 'extra' ? 'Ingreso Extra' : 'Reparto / Trabajo';
+      sem.movimientos = sem.movimientos || [];
+      sem.movimientos.unshift({ id: Date.now(), tipo, monto, rubro, etiquetaRubro, nota: nota || etiquetaRubro, fecha: 'Ajuste histórico' });
+      recalcularTotalesSemana(sem);
+
+      if (currentUser) {
+        await sb.from('semanas_archivo').update({
+          ingresos: sem.ingresos,
+          gastos: sem.gastos,
+          movimientos_json: sem.movimientos
+        }).eq('id', sem.id).eq('user_id', currentUser.id);
+      }
+
+      cerrarModal('modal-historico-mov');
+      render();
+      mostrarAviso('Semana archivada actualizada');
+    }
+
+    async function eliminarMovimientoHistorico(semanaId, movId) {
+      const sem = state.historialSemanas.find(s => s.id === semanaId);
+      if (!sem) return;
+      sem.movimientos = (sem.movimientos || []).filter(m => m.id !== movId);
+      recalcularTotalesSemana(sem);
+
+      if (currentUser) {
+        await sb.from('semanas_archivo').update({
+          ingresos: sem.ingresos,
+          gastos: sem.gastos,
+          movimientos_json: sem.movimientos
+        }).eq('id', sem.id).eq('user_id', currentUser.id);
+      }
+      render();
+      mostrarAviso('Registro eliminado del histórico');
+    }
+
+    function recalcularTotalesSemana(sem) {
+      const movs = sem.movimientos || [];
+      const ingBruto = movs.filter(m => m.tipo === 'ingreso').reduce((a, b) => a + b.monto, 0);
+      const aCajita = movs.filter(m => m.tipo === 'transferencia' && m.direccion === 'a_meta').reduce((a, b) => a + b.monto, 0);
+      const deCajita = movs.filter(m => m.tipo === 'transferencia' && m.direccion === 'desde_meta').reduce((a, b) => a + b.monto, 0);
+      sem.ingresos = Math.max(0, ingBruto - (aCajita - deCajita));
+      sem.gastos = movs.filter(m => m.tipo === 'gasto').reduce((a, b) => a + b.monto, 0);
+    }
+
+    function renderHistoricoYProyeccion() {
+      const { ingresosSemana, totalEgresosSemana } = calcularMetricas();
+      sincronizarSelectoresCalendario();
+
+      const unicas = [];
+      const vistas = new Set();
+      for (const s of state.historialSemanas) {
+        const key = s.semanaKey || s.etiqueta;
+        if (!vistas.has(key)) {
+          vistas.add(key);
+          unicas.push(s);
+        }
+        if (unicas.length >= 6) break;
+      }
+
+      const seriesSemanas = [
+        ...unicas.reverse(),
+        { etiqueta: 'Actual', ingresos: ingresosSemana, gastos: totalEgresosSemana }
+      ];
+
+      const maxVal = Math.max(1000, ...seriesSemanas.map(s => Math.max(s.ingresos, s.gastos)));
+      const barW = 34;
+      const gap = 24;
+      const chartW = Math.max(260, seriesSemanas.length * (barW * 2 + gap) + 20);
+      const chartH = 120;
+
+      const barrasHtml = seriesSemanas.map((s, idx) => {
+        const xBase = 16 + idx * (barW * 2 + gap);
+        const hIng = Math.round((s.ingresos / maxVal) * 85);
+        const hGas = Math.round((s.gastos / maxVal) * 85);
+        return `
+          <rect x="${xBase}" y="${95 - hIng}" width="${barW - 4}" height="${hIng}" rx="5" fill="#6EE7B7" opacity="0.85"></rect>
+          <rect x="${xBase + barW - 2}" y="${95 - hGas}" width="${barW - 4}" height="${hGas}" rx="5" fill="#9E4747" opacity="0.9"></rect>
+          <text x="${xBase + barW - 3}" y="112" text-anchor="middle" font-size="9" fill="currentColor" opacity="0.75">${s.etiqueta}</text>
+        `;
+      }).join('');
+
+      document.getElementById('grafica-semanas').innerHTML = `
+        <div class="overflow-x-auto" style="color: var(--text-muted);">
+          <svg width="${chartW}" height="${chartH}" viewBox="0 0 ${chartW} ${chartH}">
+            <line x1="10" y1="95" x2="${chartW - 10}" y2="95" stroke="currentColor" stroke-opacity="0.2" stroke-width="1"/>
+            ${barrasHtml}
+          </svg>
+        </div>
+      `;
+
+      const semanasFiltradas = state.historialSemanas.filter(s => {
+        const coincideMes = filtroHistMes === 'todos' || obtenerMesKeyDesdeSemana(s.semanaKey) === filtroHistMes;
+        const coincideSem = filtroHistSemana === 'todas' || String(s.id) === String(filtroHistSemana);
+        return coincideMes && coincideSem;
+      });
+
+      const sumIng = semanasFiltradas.reduce((a, b) => a + (b.ingresos || 0), 0);
+      const sumGas = semanasFiltradas.reduce((a, b) => a + (b.gastos || 0), 0);
+      const balanceFiltro = sumIng - sumGas;
+      document.getElementById('resumen-filtro-historico').innerHTML =
+        `Mostrando <strong>${semanasFiltradas.length}</strong> semana(s) · Ingresos: <strong>$${sumIng.toLocaleString('es-MX')}</strong> · Gastos: <strong>$${sumGas.toLocaleString('es-MX')}</strong> · Neto: <strong>${formatearMontoConSigno(balanceFiltro, balanceFiltro >= 0 ? '+' : '-')}</strong>`;
+
+      const archivadasHtml = semanasFiltradas.length === 0
+        ? `<div class="wg-card p-4 text-xs text-center" style="color: var(--text-muted);">No hay semanas archivadas en este filtro.</div>`
+        : semanasFiltradas.map(s => {
+          const movs = s.movimientos || [];
+          const ing = s.ingresos || 0;
+          const gas = s.gastos || 0;
+          return `
+            <div class="wg-card p-4 space-y-2.5">
+              <div class="flex justify-between items-start gap-2">
+                <div>
+                  <h4 class="text-sm font-bold" style="margin:0;">${s.etiqueta}</h4>
+                  <p class="text-xs tabular-nums" style="color: var(--text-muted); margin:0.2rem 0 0;">
+                    Ingresos: <strong>${formatearMontoConSigno(ing, '+')}</strong> · Gastos: <strong>${formatearMontoConSigno(gas, '-')}</strong>
+                  </p>
+                </div>
+                <button onclick="abrirModalHistoricoMov(${s.id})" class="btn-secondary text-[11px] font-semibold px-2.5 py-1 rounded-lg">+ Editar / Añadir</button>
+              </div>
+              ${movs.length > 0 ? `
+                <div class="space-y-1.5 pt-2" style="border-top: 1px solid var(--border-subtle);">
+                  ${movs.map(m => `
+                    <div class="flex justify-between items-center text-xs tabular-nums">
+                      <span>${m.nota} <span style="color:var(--text-muted);">(${m.fecha})</span></span>
+                      <div class="flex items-center gap-2">
+                        <span>${formatearMontoConSigno(m.monto, m.tipo === 'ingreso' ? '+' : '-')}</span>
+                        <button onclick="eliminarMovimientoHistorico(${s.id}, ${m.id})" class="px-1" style="color:var(--text-muted); background:transparent;">×</button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+      document.getElementById('lista-historial-semanas').innerHTML = archivadasHtml;
+
+      const semanasRef = Math.max(1, state.historialSemanas.length);
+      const promedioIngresoSem = state.historialSemanas.length > 0
+        ? state.historialSemanas.reduce((a, b) => a + (b.ingresos || 0), 0) / semanasRef
+        : ingresosSemana;
+      const ritmoAhorroSem = Math.max(250, Math.round(promedioIngresoSem * 0.2));
+      const proyeccion6Meses = ritmoAhorroSem * 26;
+
+      document.getElementById('grafica-proyeccion-metas').innerHTML = state.metas.map(m => {
+        const proyectado = Math.min(m.objetivo, m.actual + proyeccion6Meses);
+        const pctActual = Math.min(100, Math.round((m.actual / m.objetivo) * 100));
+        const pctProy = Math.min(100, Math.round((proyectado / m.objetivo) * 100));
+        return `
+          <div class="py-2.5 space-y-1.5" style="border-top: 1px solid var(--border-subtle);">
+            <div class="flex justify-between text-xs tabular-nums">
+              <span class="font-semibold truncate pr-2">${m.nombre}</span>
+              <span style="color: var(--accent-gold);">6m: ~$${proyectado.toLocaleString('es-MX')}</span>
+            </div>
+            <div class="w-full h-2 rounded-full overflow-hidden" style="background-color: var(--border-subtle);">
+              <div class="h-2 rounded-full" style="width: ${pctProy}%; background-color: rgba(229, 181, 103, 0.45);"></div>
+              <div class="h-2 rounded-full -mt-2" style="width: ${pctActual}%; background-color: var(--accent-secondary);"></div>
+            </div>
+            <div class="flex justify-between text-[10px] tabular-nums" style="color: var(--text-muted);">
+              <span>Hoy: $${m.actual.toLocaleString('es-MX')} (${pctActual}%)</span>
+              <span>Meta: $${m.objetivo.toLocaleString('es-MX')}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function render() {
+      document.getElementById('fecha-actual').textContent = new Date().toLocaleDateString('es-MX', {
+        weekday: 'long', day: 'numeric', month: 'long'
+      });
+
+      const rangoActivo = formatearRangoSemana(state.semanaActualKey || obtenerLunesKey());
+      document.getElementById('etiqueta-semana-activa').textContent = `Semana activa (${rangoActivo})`;
+
+      const {
+        netoInmovilizadoCajitasSemana,
+        ingresosSemana,
+        totalEgresosSemana,
+        totalMetas,
+        baseGastosFijos,
+        cuotaFijosSemanal,
+        cuotaRealSemanal,
+        apartadoGastosFijos,
+        extraNoDeudas,
+        restanteSemanaPagos,
+        comprometidoSemanaBanco,
+        disponibleOtrasCosasBanco,
+        margenGanadoGustos
+      } = calcularMetricas();
+
+      document.getElementById('saldo-banco-general').textContent = `$${state.bancoGeneral.toLocaleString('es-MX')}`;
+      document.getElementById('banco-reservado-semana').textContent = `$${comprometidoSemanaBanco.toLocaleString('es-MX')}`;
+      document.getElementById('banco-disponible-extra').textContent = `$${disponibleOtrasCosasBanco.toLocaleString('es-MX')}`;
+
+      document.getElementById('extra-no-deudas').textContent = `$${extraNoDeudas.toLocaleString('es-MX')}`;
+      const elRestanteSem = document.getElementById('restante-semana-pagos');
+      elRestanteSem.textContent = formatearMontoConSigno(restanteSemanaPagos, restanteSemanaPagos >= 0 ? '' : '-');
+      elRestanteSem.style.color = restanteSemanaPagos < 0 ? 'var(--expense-tone)' : 'var(--text-main)';
+
+      const elLibre = document.getElementById('libre-gustos');
+      const badge = document.getElementById('badge-semaforo');
+      const msg = document.getElementById('mensaje-semaforo');
+      const disponibleMostrar = Math.max(0, margenGanadoGustos);
+
+      elLibre.textContent = `$${disponibleMostrar.toLocaleString('es-MX')}`;
+      document.getElementById('texto-colchon').textContent = `$${state.colchon.toLocaleString('es-MX')}`;
+
+      if (ingresosSemana <= cuotaFijosSemanal) {
+        const faltaParaDesbloquear = Math.max(0, cuotaFijosSemanal - ingresosSemana);
+        elLibre.style.color = 'var(--text-muted)';
+        badge.style.backgroundColor = 'rgba(156, 163, 175, 0.16)';
+        badge.style.color = 'var(--text-muted)';
+        badge.textContent = 'Sin ganar aún';
+        msg.textContent = `Cubre primero tu cuota semanal de gastos fijos ($${cuotaFijosSemanal.toLocaleString('es-MX')}; faltan $${faltaParaDesbloquear.toLocaleString('es-MX')}). A partir del siguiente peso se suma tu margen de gustos.`;
+      } else if (margenGanadoGustos >= state.topeGustosSemanal) {
+        elLibre.style.color = 'var(--text-main)';
+        badge.style.backgroundColor = 'rgba(110, 231, 183, 0.16)';
+        badge.style.color = 'var(--positive-tone)';
+        badge.textContent = 'Tope desbloqueado';
+        msg.textContent = `Cuota real de gastos fijos cubierta. Tienes $${disponibleMostrar.toLocaleString('es-MX')} libres para gustos y lo excedente pasa directo a Colchón / Cajitas / Inversiones.`;
+      } else if (margenGanadoGustos > 0) {
+        elLibre.style.color = 'var(--accent-gold)';
+        badge.style.backgroundColor = 'rgba(229, 181, 103, 0.20)';
+        badge.style.color = 'var(--accent-gold)';
+        badge.textContent = 'En progreso';
+        msg.textContent = `Ya cubriste los $${cuotaFijosSemanal.toLocaleString('es-MX')} de gastos fijos semanales. Llevas $${margenGanadoGustos.toLocaleString('es-MX')} ganados para gustos (tope $${state.topeGustosSemanal.toLocaleString('es-MX')}).`;
+      } else {
+        elLibre.style.color = 'var(--expense-tone)';
+        badge.style.backgroundColor = 'rgba(224, 122, 122, 0.20)';
+        badge.style.color = 'var(--expense-tone)';
+        badge.textContent = 'Margen agotado';
+        msg.textContent = `Margen ganado agotado. Gustos adicionales requerirán confirmar respaldo del Colchón.`;
+      }
+
+      const pct = Math.min(100, Math.round((ingresosSemana / state.metaIngresoSemanal) * 100));
+      document.getElementById('texto-cuota').textContent = `$${ingresosSemana.toLocaleString('es-MX')} / $${state.metaIngresoSemanal.toLocaleString('es-MX')}`;
+      document.getElementById('barra-cuota').style.width = `${pct}%`;
+      document.getElementById('porcentaje-cuota').textContent = `${pct}%`;
+      const faltanteMetaDeseada = Math.max(0, state.metaIngresoSemanal - ingresosSemana);
+      document.getElementById('faltante-cuota').textContent = faltanteMetaDeseada > 0
+        ? `Cuota real: $${cuotaRealSemanal.toLocaleString('es-MX')} · Faltan $${faltanteMetaDeseada.toLocaleString('es-MX')} para meta deseada`
+        : `Meta deseada cubierta (Cuota real: $${cuotaRealSemanal.toLocaleString('es-MX')})`;
+      document.getElementById('desglose-cuota').textContent =
+        `Gastos fijos mes: $${baseGastosFijos.toLocaleString('es-MX')} (÷4 = $${cuotaFijosSemanal.toLocaleString('es-MX')}/sem) · Cuota real: $${cuotaRealSemanal.toLocaleString('es-MX')} · En Cajitas (sem): $${Math.max(0, netoInmovilizadoCajitasSemana).toLocaleString('es-MX')} · Pagos/Gastos (sem): $${totalEgresosSemana.toLocaleString('es-MX')}.`;
+
+      document.getElementById('bolsa-deudas').textContent = `$${apartadoGastosFijos.toLocaleString('es-MX')}`;
+      document.getElementById('subtexto-fijos-sem').textContent = `Cuota/sem: $${cuotaFijosSemanal.toLocaleString('es-MX')}`;
+      document.getElementById('bolsa-colchon').textContent = `$${state.colchon.toLocaleString('es-MX')}`;
+      document.getElementById('bolsa-metas').textContent = `$${totalMetas.toLocaleString('es-MX')}`;
+      document.getElementById('resumen-colchon').textContent = `$${state.colchon.toLocaleString('es-MX')} MXN`;
+
+      document.getElementById('lista-movimientos').innerHTML = state.movimientos.length === 0
+        ? `<div class="wg-card p-6 text-center"><p class="text-xs" style="color: var(--text-muted); margin:0;">Registra un ingreso a tu Banco General, palomea un pago o mueve dinero a una Cajita.</p></div>`
+        : state.movimientos.map(m => {
+          const colorMonto = m.tipo === 'ingreso' ? 'var(--positive-tone)' : m.tipo === 'transferencia' ? 'var(--transfer-tone)' : 'var(--expense-tone)';
+          const prefijo = m.tipo === 'ingreso' ? '+' : m.tipo === 'transferencia' ? '⇄ ' : '-';
+          return `
+            <div class="wg-card p-3.5 flex justify-between items-center gap-2">
+              <div>
+                <p class="text-sm font-medium" style="margin:0;">${m.nota}</p>
+                <p class="text-[11px]" style="color: var(--text-muted); margin:0.15rem 0 0;">${m.fecha} · ${m.etiquetaRubro || m.rubro}</p>
+              </div>
+              <div class="flex items-center gap-2.5">
+                <span class="font-bold text-sm tabular-nums" style="color: ${colorMonto};">
+                  ${m.tipo === 'transferencia' ? `${prefijo}$${m.monto.toLocaleString('es-MX')}` : formatearMontoConSigno(m.monto, prefijo)}
+                </span>
+                <button onclick="eliminarMovimiento(${m.id})" class="text-xs px-1.5 py-0.5 rounded" style="color: var(--text-muted); background:transparent;" title="Revertir">×</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      const totalDeudasMes = state.deudas.reduce((a, b) => a + b.monto, 0);
+      const pagadoDeudasMes = state.deudas.filter(d => d.pagado).reduce((a, b) => a + b.monto, 0);
+
+      document.getElementById('lista-deudas').innerHTML = `
+        <div class="wg-card-alt p-3 flex justify-between text-xs mb-1 tabular-nums">
+          <span style="color: var(--text-muted);">Pagado: <strong style="color: var(--text-main);">$${pagadoDeudasMes.toLocaleString('es-MX')}</strong></span>
+          <span style="color: var(--text-muted);">Total Gastos Fijos: <strong style="color: var(--text-main);">$${totalDeudasMes.toLocaleString('es-MX')}</strong></span>
+        </div>
+      ` + state.deudas.map(d => `
+        <div onclick="toggleDeuda(${d.id})" class="wg-card p-3.5 flex justify-between items-center ${d.pagado ? 'opacity-60' : ''}" style="cursor:pointer;">
+          <div class="flex items-center gap-3">
+            <input type="checkbox" ${d.pagado ? 'checked' : ''} class="w-4 h-4 rounded" style="accent-color: #9CA3AF;" />
+            <span class="text-sm ${d.pagado ? 'line-through' : 'font-medium'}" style="color: ${d.pagado ? 'var(--text-muted)' : 'var(--text-main)'};">${d.nombre}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-semibold tabular-nums">$${d.monto.toLocaleString('es-MX')}</span>
+            <button onclick="event.stopPropagation(); abrirModalDeuda(${d.id})" class="text-[11px] px-2 py-1 rounded-lg btn-secondary">Editar</button>
+            <button onclick="eliminarDeuda(event, ${d.id})" class="text-xs px-1.5 py-1" style="color: var(--expense-tone); background:transparent;">×</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('lista-metas').innerHTML = state.metas.map(meta => {
+        const p = Math.min(100, Math.round((meta.actual / meta.objetivo) * 100));
+        const faltanteMeta = Math.max(0, meta.objetivo - meta.actual);
+        return `
+          <div class="wg-card p-4 space-y-2.5">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <h3 class="text-sm font-bold" style="margin:0;">${meta.nombre}</h3>
+                <p class="text-[11px]" style="color: var(--text-muted); margin:0.15rem 0 0;">${meta.nota}</p>
+              </div>
+              <div class="flex gap-1.5">
+                <button onclick="abrirModalMeta(${meta.id})" class="btn-secondary text-[11px] font-semibold px-2.5 py-1 rounded-lg">Editar</button>
+                <button onclick="eliminarMeta(${meta.id})" class="text-xs px-1.5 py-1" style="color: var(--expense-tone); background:transparent;">×</button>
+              </div>
+            </div>
+
+            <div class="flex justify-between text-xs tabular-nums">
+              <span class="font-semibold">$${meta.actual.toLocaleString('es-MX')} en Cajita</span>
+              <span style="color: var(--text-muted);">Faltan $${faltanteMeta.toLocaleString('es-MX')} de $${meta.objetivo.toLocaleString('es-MX')}</span>
+            </div>
+
+            <div class="w-full rounded-full h-2.5 overflow-hidden" style="background-color: var(--border-subtle);">
+              <div class="h-2.5 rounded-full" style="width: ${p}%; background-color: ${p >= 100 ? 'var(--accent-gold)' : 'var(--accent-secondary)'}; transition: width 0.3s ease;"></div>
+            </div>
+
+            <div class="flex justify-between items-center pt-1">
+              <span class="text-[11px] font-semibold tabular-nums" style="color: var(--accent-gold);">${p}%</span>
+              <div class="flex gap-1.5">
+                <button onclick="abrirModalTransferencia(${meta.id}, 'desde_meta')" class="btn-secondary text-[11px] font-semibold px-2.5 py-1 rounded-lg">Retirar</button>
+                <button onclick="abrirModalTransferencia(${meta.id}, 'a_meta')" class="btn-primary text-[11px] font-semibold px-3 py-1 rounded-lg">+ Abonar</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderHistoricoYProyeccion();
+    }
+
+    // Revisar sesión activa al cargar
+    (async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session?.user) {
+        currentUser = session.user;
+        await cargarDesdeSupabase();
+      }
+    })();
+
+    setInterval(async () => {
+      if (!currentUser) return;
+      const lunesActual = obtenerLunesKey(new Date());
+      if (lunesActual !== state.semanaActualKey) {
+        await ejecutarCorteSemanalSupabase(lunesActual);
+      }
+    }, 60000);
+  </script>
+</body>
+</html>
