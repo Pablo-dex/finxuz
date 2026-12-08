@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finxuz-cache-v3-cloud';
+const CACHE_NAME = 'finxuz-cache-v2-FIX-cloud';
 const ASSETS_TO_CACHE = [
   './',
   './index.html'
