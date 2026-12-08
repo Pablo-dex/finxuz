@@ -365,7 +365,7 @@
       </div>
       <span class="text-sm font-bold tracking-[0.22em] uppercase">Finxuz</span>
     </div>
-    <span id="estado-sync" class="text-[10px] font-medium tracking-widest uppercase" style="color: var(--accent-gold);">Supabase</span>
+    <button onclick="procesarColaOffline(true)" id="estado-sync" class="text-[10px] font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full" style="background-color: rgba(229, 181, 103, 0.14); color: var(--accent-gold);">Supabase</button>
   </div>
 
   <!-- PANTALLA LOGIN SUPABASE -->
@@ -392,7 +392,30 @@
     <p id="auth-error" class="text-xs text-center hidden" style="color: var(--expense-tone); margin:0;"></p>
   </div>
 
-  <!-- APP PRINCIPAL (OCULTA HASTA AUTENTICAR) -->
+  <!-- PANTALLA SUSCRIPCIÓN INACTIVA / VENCIDA -->
+  <div id="pantalla-suscripcion" class="hidden wg-card p-5 space-y-4 mt-3">
+    <div>
+      <span class="text-[10px] uppercase tracking-[0.2em] font-bold" style="color: var(--expense-tone);">Suscripción Requerida</span>
+      <h2 class="text-lg font-bold mt-0.5" style="margin-bottom:0;">Tu acceso mensual requiere renovación</h2>
+      <p id="suscripcion-detalle" class="text-xs mt-1.5 leading-relaxed" style="color: var(--text-muted); margin-bottom:0;">
+        Tu membresía de Finxuz no está activa o llegó a su fecha de corte. Contacta al administrador para reactivar tu cuenta.
+      </p>
+    </div>
+    <div class="wg-card-alt p-3.5 rounded-xl text-xs space-y-1 tabular-nums">
+      <div>Plan: <strong id="sub-plan-nombre">Finxuz Pro ($50/mes)</strong></div>
+      <div>Fecha de corte: <strong id="sub-fecha-corte">—</strong></div>
+    </div>
+    <div class="flex gap-2.5">
+      <button onclick="cargarDesdeSupabase()" class="btn-primary flex-1 py-3 rounded-xl text-xs font-semibold">
+        Verificar activación
+      </button>
+      <button onclick="cerrarSesionSupabase()" class="btn-secondary flex-1 py-3 rounded-xl text-xs font-semibold">
+        Cerrar sesión
+      </button>
+    </div>
+  </div>
+
+  <!-- APP PRINCIPAL -->
   <div id="app-autenticada" class="hidden">
 
     <!-- MENÚ LATERAL DESPLEGABLE (DRAWER) -->
@@ -435,7 +458,7 @@
 
           <button onclick="cerrarDrawer(); abrirModalCuenta();" class="w-full text-left px-3.5 py-2.5 rounded-xl text-sm font-medium btn-secondary flex items-center justify-between">
             <span>Cuenta y Respaldo</span>
-            <span class="text-[11px] px-2 py-0.5 rounded-full" style="background-color: rgba(229, 181, 103, 0.18); color: var(--accent-gold);">Cloud</span>
+            <span id="drawer-cola-badge" class="text-[11px] px-2 py-0.5 rounded-full" style="background-color: rgba(229, 181, 103, 0.18); color: var(--accent-gold);">Cloud</span>
           </button>
         </nav>
       </div>
@@ -466,7 +489,7 @@
     <!-- ========================================================= -->
     <div id="pantalla-inicio">
 
-      <!-- 1. BANCO GENERAL CON DESGLOSE DE CUOTA REAL VS. DISPONIBLE PARA OTRAS COSAS -->
+      <!-- 1. BANCO GENERAL -->
       <section class="wg-card p-4 mb-4 space-y-3">
         <div class="flex justify-between items-start gap-2">
           <div>
@@ -556,7 +579,7 @@
         <button onclick="cambiarTab('metas')" id="tab-metas" class="py-2 text-xs font-semibold rounded-xl">Cajitas / Metas</button>
       </div>
 
-      <!-- VISTA 1: MOVIMIENTOS DE LA SEMANA -->
+      <!-- VISTA 1: MOVIMIENTOS -->
       <section id="vista-movimientos" class="space-y-2">
         <div class="flex justify-between items-center px-1 text-[11px]" style="color: var(--text-muted);">
           <span id="etiqueta-semana-activa">Semana activa</span>
@@ -569,20 +592,16 @@
       <section id="vista-deudas" class="hidden space-y-2.5">
         <div class="flex justify-between items-center mb-1">
           <p class="text-xs" style="color: var(--text-muted); margin:0;">Al palomear se descuenta de tu semana y Banco:</p>
-          <button onclick="abrirModalDeuda()" class="btn-primary text-xs font-semibold px-3 py-1.5 rounded-xl">
-            + Agregar Pago
-          </button>
+          <button onclick="abrirModalDeuda()" class="btn-primary text-xs font-semibold px-3 py-1.5 rounded-xl">+ Agregar Pago</button>
         </div>
         <div id="lista-deudas" class="space-y-2"></div>
       </section>
 
-      <!-- VISTA 3: CAJITAS / METAS INDEPENDIENTES -->
+      <!-- VISTA 3: CAJITAS / METAS -->
       <section id="vista-metas" class="hidden space-y-3">
         <div class="flex justify-between items-center">
           <span class="text-xs font-semibold uppercase tracking-wider" style="color: var(--text-muted);">Cajitas de Ahorro (Independientes)</span>
-          <button onclick="abrirModalMeta()" class="btn-primary text-xs font-semibold px-3 py-2 rounded-xl">
-            + Nueva Cajita
-          </button>
+          <button onclick="abrirModalMeta()" class="btn-primary text-xs font-semibold px-3 py-2 rounded-xl">+ Nueva Cajita</button>
         </div>
 
         <div class="wg-card-alt p-4 flex justify-between items-center">
@@ -591,26 +610,20 @@
             <p class="text-lg font-bold tabular-nums mt-0.5" style="margin-bottom:0;" id="resumen-colchon">$300 MXN</p>
             <p class="text-[11px]" style="color: var(--text-muted); margin:0.15rem 0 0;">Respaldo operativo extra</p>
           </div>
-          <button onclick="abrirAjustesSemana()" class="btn-secondary text-xs font-semibold px-3 py-2 rounded-xl">
-            Ajustar
-          </button>
+          <button onclick="abrirAjustesSemana()" class="btn-secondary text-xs font-semibold px-3 py-2 rounded-xl">Ajustar</button>
         </div>
 
         <div id="lista-metas" class="space-y-3"></div>
       </section>
 
-      <!-- ========================================================= -->
-      <!-- PANTALLA 2: CALENDARIO · HISTÓRICO (5 AÑOS)                -->
-      <!-- ========================================================= -->
+      <!-- PANTALLA 2: CALENDARIO · HISTÓRICO -->
       <div id="pantalla-historico" class="hidden space-y-4">
         <div class="flex justify-between items-center">
           <div>
             <span class="text-[11px] uppercase tracking-wider font-semibold" style="color: var(--accent-gold);">Calendario · Archivo 5 años</span>
             <h2 class="text-base font-bold" style="margin:0;">Instancias de Semana</h2>
           </div>
-          <button onclick="abrirPantalla('inicio')" class="btn-primary text-xs font-semibold px-3.5 py-2 rounded-xl">
-            Inicio
-          </button>
+          <button onclick="abrirPantalla('inicio')" class="btn-primary text-xs font-semibold px-3.5 py-2 rounded-xl">Inicio</button>
         </div>
 
         <div class="wg-card p-4 space-y-2">
@@ -624,9 +637,7 @@
         <div class="wg-card p-3.5 space-y-2.5">
           <div class="flex justify-between items-center">
             <span class="text-[11px] uppercase tracking-wider font-semibold" style="color: var(--accent-gold);">Índice de Calendario</span>
-            <button onclick="limpiarFiltroHistorico()" class="text-[11px] font-semibold px-2 py-0.5 rounded-lg btn-secondary">
-              Ver todo
-            </button>
+            <button onclick="limpiarFiltroHistorico()" class="text-[11px] font-semibold px-2 py-0.5 rounded-lg btn-secondary">Ver todo</button>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -654,18 +665,14 @@
         </div>
       </div>
 
-      <!-- ========================================================= -->
-      <!-- PANTALLA 3: PROYECCIÓN DE CAJITAS / METAS                 -->
-      <!-- ========================================================= -->
+      <!-- PANTALLA 3: PROYECCIÓN DE CAJITAS -->
       <div id="pantalla-proyeccion" class="hidden space-y-4">
         <div class="flex justify-between items-center">
           <div>
             <span class="text-[11px] uppercase tracking-wider font-semibold" style="color: var(--accent-gold);">Proyección</span>
             <h2 class="text-base font-bold" style="margin:0;">Proyección a Futuro de Cajitas</h2>
           </div>
-          <button onclick="abrirPantalla('inicio')" class="btn-primary text-xs font-semibold px-3.5 py-2 rounded-xl">
-            Inicio
-          </button>
+          <button onclick="abrirPantalla('inicio')" class="btn-primary text-xs font-semibold px-3.5 py-2 rounded-xl">Inicio</button>
         </div>
 
         <div class="wg-card p-4 space-y-2">
@@ -679,12 +686,8 @@
 
       <!-- BOTONES INFERIORES -->
       <div class="bottom-bar flex gap-2.5">
-        <button onclick="abrirModal('ingreso')" class="btn-primary flex-1 font-semibold py-3.5 rounded-2xl text-sm">
-          + Ingreso a Banco
-        </button>
-        <button onclick="abrirModal('gasto')" class="btn-danger flex-1 font-semibold py-3.5 rounded-2xl text-sm">
-          - Gasto / Pago
-        </button>
+        <button onclick="abrirModal('ingreso')" class="btn-primary flex-1 font-semibold py-3.5 rounded-2xl text-sm">+ Ingreso a Banco</button>
+        <button onclick="abrirModal('gasto')" class="btn-danger flex-1 font-semibold py-3.5 rounded-2xl text-sm">- Gasto / Pago</button>
       </div>
     </div>
 
@@ -718,9 +721,7 @@
           <label class="text-xs block mb-1" style="color: var(--text-muted);">Nota (opcional)</label>
           <input type="text" id="transf-nota" placeholder="Ej. Apartado semanal moto" class="wg-input w-full px-3.5 py-2.5 text-sm" />
         </div>
-        <button onclick="ejecutarTransferencia()" class="btn-primary w-full font-semibold py-3 rounded-xl text-sm">
-          Confirmar Transferencia
-        </button>
+        <button onclick="ejecutarTransferencia()" class="btn-primary w-full font-semibold py-3 rounded-xl text-sm">Confirmar Transferencia</button>
       </div>
     </div>
 
@@ -890,34 +891,35 @@
           <button onclick="cerrarModal('modal-cuenta')" class="text-2xl leading-none px-1 btn-secondary rounded-lg">×</button>
         </div>
         <p class="text-xs leading-relaxed" style="color: var(--text-muted); margin:0;">
-          Sincronizado con Supabase y respaldo local automático. Cierre automático cada lunes a las 00:00.
+          Modo híbrido activo: sincronización en la nube con Supabase + cola offline automática si te quedas sin señal.
         </p>
         <div class="wg-card-alt p-3.5 rounded-xl text-xs space-y-1 tabular-nums">
-          <div>Banco General: <strong id="cuenta-banco">$0</strong></div>
-          <div>Colchón actual: <strong id="cuenta-colchon">$300</strong></div>
-          <div>Semanas en histórico: <strong id="cuenta-semanas">0</strong></div>
-          <div>Cajitas / Metas activas: <strong id="cuenta-metas">4</strong></div>
+          <div>Plan: <strong id="cuenta-plan">Activo</strong> · Corte: <strong id="cuenta-corte">—</strong></div>
+          <div>Cambios pendientes de subir: <strong id="cuenta-cola-pendiente">0</strong></div>
+          <div>Banco General: <strong id="cuenta-banco">$0</strong> · Colchón: <strong id="cuenta-colchon">$300</strong></div>
         </div>
-        <div class="pt-2 space-y-2" style="border-top: 1px solid var(--border-subtle);">
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="exportarRespaldoJSON()" class="btn-secondary py-2.5 px-3 rounded-xl text-xs font-semibold">Exportar (.json)</button>
-            <button onclick="document.getElementById('input-importar-json').click()" class="btn-secondary py-2.5 px-3 rounded-xl text-xs font-semibold">Importar (.json)</button>
-            <input type="file" id="input-importar-json" accept=".json,application/json" class="hidden" onchange="importarRespaldoJSON(event)" />
-          </div>
+        <button onclick="procesarColaOffline(true)" class="btn-primary w-full py-2.5 rounded-xl text-xs font-semibold">
+          Sincronizar cola ahora
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="exportarRespaldoJSON()" class="btn-secondary py-2.5 px-3 rounded-xl text-xs font-semibold">Exportar (.json)</button>
+          <button onclick="document.getElementById('input-importar-json').click()" class="btn-secondary py-2.5 px-3 rounded-xl text-xs font-semibold">Importar (.json)</button>
+          <input type="file" id="input-importar-json" accept=".json,application/json" class="hidden" onchange="importarRespaldoJSON(event)" />
         </div>
         <button onclick="solicitarReinicioFabrica()" class="btn-danger w-full py-2.5 rounded-xl text-xs font-semibold">
-          Reiniciar datos a valores base
+          Reiniciar saldos base
         </button>
       </div>
     </div>
   </div>
 
   <script>
-    const SUPABASE_URL = 'https://abshdbxdbpbhlyjlxmeh.supabase.co';
+    const SUPABASE_URL = 'https://abshdbxdbpbhlyjjxmeh.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_uqKSSVMFyID6EZpVzeM_cw_1TCgYB-5';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const STORAGE_KEY = 'finxuz_v8_sb_cache';
+    const QUEUE_KEY = 'finxuz_sync_queue_v1';
     const CINCO_ANOS_MS = 1825 * 24 * 60 * 60 * 1000;
 
     const DATOS_INICIALES = {
@@ -927,6 +929,9 @@
       topeGustosSemanal: 500,
       metaIngresoSemanal: 3000,
       semanaActualKey: null,
+      activo: true,
+      suscripcionVenceEn: '2099-12-31',
+      planNombre: 'Finxuz Pro ($50/mes)',
       movimientos: [],
       historialSemanas: [],
       deudas: [],
@@ -942,6 +947,7 @@
     let toastTimer = null;
     let filtroHistMes = 'todos';
     let filtroHistSemana = 'todas';
+    let procesandoCola = false;
 
     function mostrarAviso(texto) {
       const el = document.getElementById('toast-aviso');
@@ -951,9 +957,52 @@
       toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
     }
 
-    function setSyncEstado(texto) {
+    function obtenerColaOffline() {
+      try {
+        return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function guardarColaOffline(cola) {
+      localStorage.setItem(QUEUE_KEY, JSON.stringify(cola));
+      actualizarBadgeSync();
+    }
+
+    function encolarOperacion(op) {
+      const cola = obtenerColaOffline();
+      cola.push({ idOp: Date.now() + Math.random(), ts: Date.now(), ...op });
+      guardarColaOffline(cola);
+    }
+
+    function actualizarBadgeSync(estadoForzado = null) {
       const el = document.getElementById('estado-sync');
-      if (el) el.textContent = texto;
+      const drawerBadge = document.getElementById('drawer-cola-badge');
+      const pendientes = obtenerColaOffline().length;
+
+      if (estadoForzado) {
+        if (el) el.textContent = estadoForzado;
+        return;
+      }
+
+      if (!navigator.onLine) {
+        if (el) el.textContent = pendientes > 0 ? `Offline (${pendientes})` : 'Offline';
+        if (drawerBadge) drawerBadge.textContent = pendientes > 0 ? `${pendientes} pend.` : 'Offline';
+      } else if (pendientes > 0) {
+        if (el) el.textContent = `Sync (${pendientes})`;
+        if (drawerBadge) drawerBadge.textContent = `${pendientes} pend.`;
+      } else {
+        if (el) el.textContent = 'Nube OK';
+        if (drawerBadge) drawerBadge.textContent = 'Cloud';
+      }
+    }
+
+    function verificarSuscripcionVigente(cfg) {
+      const activo = cfg?.activo !== false;
+      const vence = cfg?.suscripcion_vence_en || '2099-12-31';
+      const hoyISO = formatearFechaLocalISO(new Date());
+      return activo && vence >= hoyISO;
     }
 
     function abrirConfirmacion(subtitulo, titulo, mensaje, onConfirm) {
@@ -1004,7 +1053,80 @@
       state.historialSemanas = state.historialSemanas.filter(s => (s.timestampCierre || Date.now()) >= limiteMs);
     }
 
-    // --- AUTENTICACIÓN Y SINCRONIZACIÓN SUPABASE ---
+    // --- PROCESADOR DE COLA OFFLINE ---
+    async function procesarColaOffline(manual = false) {
+      if (!currentUser || procesandoCola) return;
+      if (!navigator.onLine) {
+        actualizarBadgeSync();
+        if (manual) mostrarAviso('Sin internet: tus cambios se guardan localmente y subirán al reconectar');
+        return;
+      }
+
+      const cola = obtenerColaOffline();
+      if (cola.length === 0) {
+        actualizarBadgeSync();
+        if (manual) mostrarAviso('Todo sincronizado con Supabase');
+        return;
+      }
+
+      procesandoCola = true;
+      actualizarBadgeSync('Subiendo...');
+
+      const restantes = [];
+      for (const op of cola) {
+        try {
+          if (op.accion === 'sync_config') {
+            const { error } = await sb.from('finxuz_config').update(op.payload).eq('user_id', currentUser.id);
+            if (error) throw error;
+          } else if (op.accion === 'insert_mov') {
+            const { error } = await sb.from('movimientos').insert({ user_id: currentUser.id, ...op.payload });
+            if (error) throw error;
+          } else if (op.accion === 'delete_mov') {
+            const { error } = await sb.from('movimientos').delete().eq('id', op.id).eq('user_id', currentUser.id);
+            if (error) throw error;
+          } else if (op.accion === 'upsert_pago') {
+            if (op.isNew) {
+              const { error } = await sb.from('pagos_mes').insert({ user_id: currentUser.id, ...op.payload });
+              if (error) throw error;
+            } else {
+              const { error } = await sb.from('pagos_mes').update(op.payload).eq('id', op.id).eq('user_id', currentUser.id);
+              if (error) throw error;
+            }
+          } else if (op.accion === 'delete_pago') {
+            const { error } = await sb.from('pagos_mes').delete().eq('id', op.id).eq('user_id', currentUser.id);
+            if (error) throw error;
+          } else if (op.accion === 'upsert_cajita') {
+            if (op.isNew) {
+              const { error } = await sb.from('cajitas').insert({ user_id: currentUser.id, ...op.payload });
+              if (error) throw error;
+            } else {
+              const { error } = await sb.from('cajitas').update(op.payload).eq('id', op.id).eq('user_id', currentUser.id);
+              if (error) throw error;
+            }
+          } else if (op.accion === 'delete_cajita') {
+            const { error } = await sb.from('cajitas').delete().eq('id', op.id).eq('user_id', currentUser.id);
+            if (error) throw error;
+          } else if (op.accion === 'update_archivo') {
+            const { error } = await sb.from('semanas_archivo').update(op.payload).eq('id', op.id).eq('user_id', currentUser.id);
+            if (error) throw error;
+          }
+        } catch {
+          restantes.push(op);
+        }
+      }
+
+      guardarColaOffline(restantes);
+      procesandoCola = false;
+
+      if (restantes.length === 0) {
+        await cargarDesdeSupabase(true);
+        if (manual) mostrarAviso('Cambios pendientes sincronizados con la nube');
+      } else {
+        actualizarBadgeSync();
+      }
+    }
+
+    // --- AUTENTICACIÓN Y CARGA HÍBRIDA ---
     async function iniciarSesionSupabase() {
       const email = document.getElementById('auth-email').value.trim();
       const password = document.getElementById('auth-password').value;
@@ -1038,102 +1160,159 @@
       await sb.auth.signOut();
       currentUser = null;
       document.getElementById('app-autenticada').classList.add('hidden');
+      document.getElementById('pantalla-suscripcion').classList.add('hidden');
       document.getElementById('pantalla-auth').classList.remove('hidden');
-      setSyncEstado('Desconectado');
+      actualizarBadgeSync('Desconectado');
     }
 
-    async function cargarDesdeSupabase() {
+    function cargarCacheLocalSiOffline() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return false;
+      try {
+        state = { ...structuredClone(DATOS_INICIALES), ...JSON.parse(raw) };
+        if (!verificarSuscripcionVigente({ activo: state.activo, suscripcion_vence_en: state.suscripcionVenceEn })) {
+          mostrarBloqueoSuscripcion();
+          return true;
+        }
+        document.getElementById('pantalla-auth').classList.add('hidden');
+        document.getElementById('pantalla-suscripcion').classList.add('hidden');
+        document.getElementById('app-autenticada').classList.remove('hidden');
+        aplicarTema();
+        cambiarTab(tabActual);
+        render();
+        actualizarBadgeSync();
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    function mostrarBloqueoSuscripcion() {
+      document.getElementById('pantalla-auth').classList.add('hidden');
+      document.getElementById('app-autenticada').classList.add('hidden');
+      document.getElementById('sub-plan-nombre').textContent = state.planNombre || 'Finxuz Pro ($50/mes)';
+      document.getElementById('sub-fecha-corte').textContent = state.suscripcionVenceEn || 'Sin fecha';
+      document.getElementById('pantalla-suscripcion').classList.remove('hidden');
+    }
+
+    async function cargarDesdeSupabase(silencioso = false) {
       if (!currentUser) return;
-      setSyncEstado('Sincronizando...');
 
-      const lunesActual = obtenerLunesKey(new Date());
-
-      const [{ data: cfg }, { data: pagos }, { data: cajitas }, { data: movs }, { data: hist }] = await Promise.all([
-        sb.from('finxuz_config').select('*').eq('user_id', currentUser.id).maybeSingle(),
-        sb.from('pagos_mes').select('*').eq('user_id', currentUser.id).order('orden', { ascending: true }).order('id', { ascending: true }),
-        sb.from('cajitas').select('*').eq('user_id', currentUser.id).order('id', { ascending: true }),
-        sb.from('movimientos').select('*').eq('user_id', currentUser.id).order('id', { ascending: false }),
-        sb.from('semanas_archivo').select('*').eq('user_id', currentUser.id).order('semana_key', { ascending: false })
-      ]);
-
-      let configRow = cfg;
-      if (!configRow) {
-        const { data: createdCfg } = await sb.from('finxuz_config').insert({
-          user_id: currentUser.id,
-          tema: 'dark',
-          banco_general: 0,
-          colchon: 300,
-          tope_gustos_semanal: 500,
-          meta_ingreso_semanal: 3000,
-          semana_actual_key: lunesActual
-        }).select().single();
-        configRow = createdCfg;
+      if (!navigator.onLine) {
+        cargarCacheLocalSiOffline();
+        return;
       }
 
-      const semanaActivaKey = configRow?.semana_actual_key || lunesActual;
+      if (!silencioso) actualizarBadgeSync('Sincronizando...');
+      const lunesActual = obtenerLunesKey(new Date());
 
-      state = {
-        tema: configRow?.tema || 'dark',
-        bancoGeneral: Number(configRow?.banco_general ?? 0),
-        colchon: Number(configRow?.colchon ?? 300),
-        topeGustosSemanal: Number(configRow?.tope_gustos_semanal ?? 500),
-        metaIngresoSemanal: Number(configRow?.meta_ingreso_semanal ?? 3000),
-        semanaActualKey: semanaActivaKey,
-        deudas: (pagos || []).map(p => ({
-          id: p.id,
-          nombre: p.nombre,
-          monto: Number(p.monto),
-          pagado: Boolean(p.pagado)
-        })),
-        metas: (cajitas || []).map(c => ({
-          id: c.id,
-          nombre: c.nombre,
-          nota: c.nota || '',
-          actual: Number(c.actual),
-          objetivo: Number(c.objetivo),
-          aportes: []
-        })),
-        movimientos: (movs || [])
-          .filter(m => m.semana_key === semanaActivaKey)
-          .map(m => ({
-            id: m.id,
-            tipo: m.tipo,
-            direccion: m.direccion,
-            monto: Number(m.monto),
-            rubro: m.rubro,
-            etiquetaRubro: m.etiqueta_rubro,
-            deudaIdAsociada: m.pago_mes_id,
-            metaIdAsociada: m.cajita_id,
-            usadoColchon: Number(m.usado_colchon || 0),
-            nota: m.nota,
-            fecha: m.fecha_etiqueta || ''
+      try {
+        const [{ data: cfg, error: errCfg }, { data: pagos }, { data: cajitas }, { data: movs }, { data: hist }] = await Promise.all([
+          sb.from('finxuz_config').select('*').eq('user_id', currentUser.id).maybeSingle(),
+          sb.from('pagos_mes').select('*').eq('user_id', currentUser.id).order('orden', { ascending: true }).order('id', { ascending: true }),
+          sb.from('cajitas').select('*').eq('user_id', currentUser.id).order('id', { ascending: true }),
+          sb.from('movimientos').select('*').eq('user_id', currentUser.id).order('id', { ascending: false }),
+          sb.from('semanas_archivo').select('*').eq('user_id', currentUser.id).order('semana_key', { ascending: false })
+        ]);
+
+        if (errCfg) throw errCfg;
+
+        let configRow = cfg;
+        if (!configRow) {
+          const { data: createdCfg } = await sb.from('finxuz_config').insert({
+            user_id: currentUser.id,
+            tema: 'dark',
+            banco_general: 0,
+            colchon: 300,
+            tope_gustos_semanal: 500,
+            meta_ingreso_semanal: 3000,
+            semana_actual_key: lunesActual,
+            activo: true,
+            suscripcion_vence_en: '2099-12-31',
+            plan_nombre: 'Finxuz Pro ($50/mes)'
+          }).select().single();
+          configRow = createdCfg;
+        }
+
+        const semanaActivaKey = configRow?.semana_actual_key || lunesActual;
+
+        state = {
+          tema: configRow?.tema || 'dark',
+          bancoGeneral: Number(configRow?.banco_general ?? 0),
+          colchon: Number(configRow?.colchon ?? 300),
+          topeGustosSemanal: Number(configRow?.tope_gustos_semanal ?? 500),
+          metaIngresoSemanal: Number(configRow?.meta_ingreso_semanal ?? 3000),
+          semanaActualKey: semanaActivaKey,
+          activo: configRow?.activo !== false,
+          suscripcionVenceEn: configRow?.suscripcion_vence_en || '2099-12-31',
+          planNombre: configRow?.plan_nombre || 'Finxuz Pro ($50/mes)',
+          deudas: (pagos || []).map(p => ({
+            id: p.id,
+            nombre: p.nombre,
+            monto: Number(p.monto),
+            pagado: Boolean(p.pagado)
           })),
-        historialSemanas: (hist || []).map(h => ({
-          id: h.id,
-          semanaKey: h.semana_key,
-          etiqueta: h.etiqueta,
-          ingresos: Number(h.ingresos || 0),
-          gastos: Number(h.gastos || 0),
-          movimientos: Array.isArray(h.movimientos_json) ? h.movimientos_json : [],
-          timestampCierre: h.cerrado_en ? new Date(h.cerrado_en).getTime() : Date.now()
-        }))
-      };
+          metas: (cajitas || []).map(c => ({
+            id: c.id,
+            nombre: c.nombre,
+            nota: c.nota || '',
+            actual: Number(c.actual),
+            objetivo: Number(c.objetivo),
+            aportes: []
+          })),
+          movimientos: (movs || [])
+            .filter(m => m.semana_key === semanaActivaKey)
+            .map(m => ({
+              id: m.id,
+              tipo: m.tipo,
+              direccion: m.direccion,
+              monto: Number(m.monto),
+              rubro: m.rubro,
+              etiquetaRubro: m.etiqueta_rubro,
+              deudaIdAsociada: m.pago_mes_id,
+              metaIdAsociada: m.cajita_id,
+              usadoColchon: Number(m.usado_colchon || 0),
+              nota: m.nota,
+              fecha: m.fecha_etiqueta || ''
+            })),
+          historialSemanas: (hist || []).map(h => ({
+            id: h.id,
+            semanaKey: h.semana_key,
+            etiqueta: h.etiqueta,
+            ingresos: Number(h.ingresos || 0),
+            gastos: Number(h.gastos || 0),
+            movimientos: Array.isArray(h.movimientos_json) ? h.movimientos_json : [],
+            timestampCierre: h.cerrado_en ? new Date(h.cerrado_en).getTime() : Date.now()
+          }))
+        };
 
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      document.getElementById('pantalla-auth').classList.add('hidden');
-      document.getElementById('app-autenticada').classList.remove('hidden');
-      aplicarTema();
-      cambiarTab(tabActual);
-      render();
-      setSyncEstado('Nube OK');
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 
-      if (lunesActual !== state.semanaActualKey) {
-        await ejecutarCorteSemanalSupabase(lunesActual);
+        if (!verificarSuscripcionVigente(configRow)) {
+          mostrarBloqueoSuscripcion();
+          return;
+        }
+
+        document.getElementById('pantalla-auth').classList.add('hidden');
+        document.getElementById('pantalla-suscripcion').classList.add('hidden');
+        document.getElementById('app-autenticada').classList.remove('hidden');
+        aplicarTema();
+        cambiarTab(tabActual);
+        render();
+        actualizarBadgeSync();
+
+        if (obtenerColaOffline().length > 0 && !silencioso) {
+          await procesarColaOffline(false);
+        } else if (lunesActual !== state.semanaActualKey) {
+          await ejecutarCorteSemanalSupabase(lunesActual);
+        }
+      } catch {
+        cargarCacheLocalSiOffline();
       }
     }
 
     async function ejecutarCorteSemanalSupabase(lunesActual) {
-      if (!currentUser) return;
+      if (!currentUser || !navigator.onLine) return;
       const keyAnterior = state.semanaActualKey;
       const movsCerrar = structuredClone(state.movimientos || []);
       const ingCerrar = movsCerrar.filter(m => m.tipo === 'ingreso').reduce((a, b) => a + b.monto, 0);
@@ -1154,14 +1333,15 @@
         updated_at: new Date().toISOString()
       }).eq('user_id', currentUser.id);
 
-      await cargarDesdeSupabase();
+      await cargarDesdeSupabase(true);
       mostrarAviso('Nueva semana iniciada · Semana anterior archivada');
     }
 
     async function sincronizarConfigSupabase() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       if (!currentUser) return;
-      setSyncEstado('Guardando...');
-      const { error } = await sb.from('finxuz_config').update({
+
+      const payload = {
         tema: state.tema,
         banco_general: state.bancoGeneral,
         colchon: state.colchon,
@@ -1169,9 +1349,20 @@
         meta_ingreso_semanal: state.metaIngresoSemanal,
         semana_actual_key: state.semanaActualKey || obtenerLunesKey(),
         updated_at: new Date().toISOString()
-      }).eq('user_id', currentUser.id);
+      };
 
-      setSyncEstado(error ? 'Error sync' : 'Nube OK');
+      if (!navigator.onLine) {
+        encolarOperacion({ accion: 'sync_config', payload });
+        return;
+      }
+
+      actualizarBadgeSync('Guardando...');
+      const { error } = await sb.from('finxuz_config').update(payload).eq('user_id', currentUser.id);
+      if (error) {
+        encolarOperacion({ accion: 'sync_config', payload });
+      } else {
+        actualizarBadgeSync();
+      }
     }
 
     function aplicarTema() {
@@ -1190,7 +1381,6 @@
 
     async function toggleTema() {
       state.tema = state.tema === 'dark' ? 'light' : 'dark';
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       aplicarTema();
       await sincronizarConfigSupabase();
     }
@@ -1290,7 +1480,7 @@
       };
     }
 
-    // --- MOVIMIENTOS ---
+    // --- MOVIMIENTOS (SOPORTA OFFLINE + COLA) ---
     function abrirModal(tipo) {
       tipoActual = tipo;
       document.getElementById('modal').classList.remove('hidden');
@@ -1359,7 +1549,7 @@
 
       await aplicarMovimiento(tipoActual, monto, rubro, notaInput, fechaTexto, 0);
       cerrarModal('modal');
-      mostrarAviso(tipoActual === 'ingreso' ? 'Ingreso sumado al Banco General' : 'Gasto descontado de semana y Banco');
+      mostrarAviso(navigator.onLine ? 'Movimiento guardado en la nube' : 'Guardado offline · Se subirá al reconectar');
     }
 
     async function confirmarUsoColchon() {
@@ -1403,52 +1593,51 @@
 
       const notaFinal = notaInput || etiquetaRubro;
       const semKey = state.semanaActualKey || obtenerLunesKey();
+      const dbPayload = {
+        semana_key: semKey,
+        tipo,
+        rubro,
+        etiqueta_rubro: etiquetaRubro,
+        monto,
+        usado_colchon: usadoColchon || 0,
+        nota: notaFinal,
+        pago_mes_id: deudaIdAsociada && deudaIdAsociada < 1000000000000 ? deudaIdAsociada : null,
+        fecha_etiqueta: fechaTexto
+      };
 
-      if (currentUser) {
-        const { data: inserted } = await sb.from('movimientos').insert({
+      let nuevoId = Date.now();
+      if (currentUser && navigator.onLine) {
+        const { data: inserted, error } = await sb.from('movimientos').insert({
           user_id: currentUser.id,
-          semana_key: semKey,
-          tipo,
-          rubro,
-          etiqueta_rubro: etiquetaRubro,
-          monto,
-          usado_colchon: usadoColchon || 0,
-          nota: notaFinal,
-          pago_mes_id: deudaIdAsociada,
-          fecha_etiqueta: fechaTexto
+          ...dbPayload
         }).select().single();
 
-        state.movimientos.unshift({
-          id: inserted ? inserted.id : Date.now(),
-          tipo,
-          monto,
-          rubro,
-          etiquetaRubro,
-          deudaIdAsociada,
-          usadoColchon: usadoColchon || 0,
-          nota: notaFinal,
-          fecha: fechaTexto
-        });
-        await sincronizarConfigSupabase();
-      } else {
-        state.movimientos.unshift({
-          id: Date.now(),
-          tipo,
-          monto,
-          rubro,
-          etiquetaRubro,
-          deudaIdAsociada,
-          usadoColchon: usadoColchon || 0,
-          nota: notaFinal,
-          fecha: fechaTexto
-        });
+        if (!error && inserted) {
+          nuevoId = inserted.id;
+        } else {
+          encolarOperacion({ accion: 'insert_mov', payload: dbPayload });
+        }
+      } else if (currentUser) {
+        encolarOperacion({ accion: 'insert_mov', payload: dbPayload });
       }
 
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      state.movimientos.unshift({
+        id: nuevoId,
+        tipo,
+        monto,
+        rubro,
+        etiquetaRubro,
+        deudaIdAsociada,
+        usadoColchon: usadoColchon || 0,
+        nota: notaFinal,
+        fecha: fechaTexto
+      });
+
+      await sincronizarConfigSupabase();
       render();
     }
 
-    // --- TRANSFERENCIAS INTERNAS (BANCO GENERAL <-> CAJITAS) ---
+    // --- TRANSFERENCIAS INTERNAS ---
     function abrirModalTransferencia(metaIdPreseleccionada = null, direccionPre = 'a_meta') {
       if (!state.metas.length) return mostrarAviso('Crea primero una Cajita / Meta');
       document.getElementById('modal-transferencia').classList.remove('hidden');
@@ -1499,83 +1688,55 @@
         }
         state.bancoGeneral -= monto;
         metaObj.actual += monto;
-        const notaFinal = notaInput || `Apartado a ${metaObj.nombre}`;
-        const etiqueta = `Cajita: ${metaObj.nombre}`;
-
-        if (currentUser) {
-          await sb.from('cajitas').update({ actual: metaObj.actual }).eq('id', metaObj.id).eq('user_id', currentUser.id);
-          const { data: ins } = await sb.from('movimientos').insert({
-            user_id: currentUser.id,
-            semana_key: state.semanaActualKey || obtenerLunesKey(),
-            tipo: 'transferencia',
-            direccion: 'a_meta',
-            rubro: `meta_${metaObj.id}`,
-            etiqueta_rubro: etiqueta,
-            monto,
-            nota: notaFinal,
-            cajita_id: metaObj.id,
-            fecha_etiqueta: fechaTexto
-          }).select().single();
-
-          state.movimientos.unshift({
-            id: ins ? ins.id : Date.now(),
-            tipo: 'transferencia',
-            direccion: 'a_meta',
-            monto,
-            rubro: `meta_${metaObj.id}`,
-            etiquetaRubro: etiqueta,
-            metaIdAsociada: metaObj.id,
-            nota: notaFinal,
-            fecha: fechaTexto
-          });
-          await sincronizarConfigSupabase();
-        }
-        cerrarModal('modal-transferencia');
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        render();
-        mostrarAviso(`$${monto.toLocaleString('es-MX')} movidos a ${metaObj.nombre}`);
       } else {
         if (metaObj.actual < monto) {
           return mostrarAviso(`La Cajita solo tiene $${metaObj.actual.toLocaleString('es-MX')} disponibles.`);
         }
         metaObj.actual -= monto;
         state.bancoGeneral += monto;
-        const notaFinal = notaInput || `Retiro desde ${metaObj.nombre}`;
-        const etiqueta = `Retiro de: ${metaObj.nombre}`;
-
-        if (currentUser) {
-          await sb.from('cajitas').update({ actual: metaObj.actual }).eq('id', metaObj.id).eq('user_id', currentUser.id);
-          const { data: ins } = await sb.from('movimientos').insert({
-            user_id: currentUser.id,
-            semana_key: state.semanaActualKey || obtenerLunesKey(),
-            tipo: 'transferencia',
-            direccion: 'desde_meta',
-            rubro: `meta_${metaObj.id}`,
-            etiqueta_rubro: etiqueta,
-            monto,
-            nota: notaFinal,
-            cajita_id: metaObj.id,
-            fecha_etiqueta: fechaTexto
-          }).select().single();
-
-          state.movimientos.unshift({
-            id: ins ? ins.id : Date.now(),
-            tipo: 'transferencia',
-            direccion: 'desde_meta',
-            monto,
-            rubro: `meta_${metaObj.id}`,
-            etiquetaRubro: etiqueta,
-            metaIdAsociada: metaObj.id,
-            nota: notaFinal,
-            fecha: fechaTexto
-          });
-          await sincronizarConfigSupabase();
-        }
-        cerrarModal('modal-transferencia');
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        render();
-        mostrarAviso(`Retirados $${monto.toLocaleString('es-MX')} al Banco General`);
       }
+
+      const notaFinal = notaInput || (dir === 'a_meta' ? `Apartado a ${metaObj.nombre}` : `Retiro desde ${metaObj.nombre}`);
+      const etiqueta = dir === 'a_meta' ? `Cajita: ${metaObj.nombre}` : `Retiro de: ${metaObj.nombre}`;
+      const movPayload = {
+        semana_key: state.semanaActualKey || obtenerLunesKey(),
+        tipo: 'transferencia',
+        direccion: dir,
+        rubro: `meta_${metaObj.id}`,
+        etiqueta_rubro: etiqueta,
+        monto,
+        nota: notaFinal,
+        cajita_id: metaObj.id < 1000000000000 ? metaObj.id : null,
+        fecha_etiqueta: fechaTexto
+      };
+
+      let nuevoId = Date.now();
+      if (currentUser && navigator.onLine) {
+        await sb.from('cajitas').update({ actual: metaObj.actual }).eq('id', metaObj.id).eq('user_id', currentUser.id);
+        const { data: ins, error } = await sb.from('movimientos').insert({ user_id: currentUser.id, ...movPayload }).select().single();
+        if (!error && ins) nuevoId = ins.id;
+        else encolarOperacion({ accion: 'insert_mov', payload: movPayload });
+      } else if (currentUser) {
+        encolarOperacion({ accion: 'upsert_cajita', isNew: false, id: metaObj.id, payload: { actual: metaObj.actual } });
+        encolarOperacion({ accion: 'insert_mov', payload: movPayload });
+      }
+
+      state.movimientos.unshift({
+        id: nuevoId,
+        tipo: 'transferencia',
+        direccion: dir,
+        monto,
+        rubro: `meta_${metaObj.id}`,
+        etiquetaRubro: etiqueta,
+        metaIdAsociada: metaObj.id,
+        nota: notaFinal,
+        fecha: fechaTexto
+      });
+
+      cerrarModal('modal-transferencia');
+      await sincronizarConfigSupabase();
+      render();
+      mostrarAviso(dir === 'a_meta' ? `$${monto.toLocaleString('es-MX')} movidos a ${metaObj.nombre}` : `Retirados $${monto.toLocaleString('es-MX')} al Banco General`);
     }
 
     async function eliminarMovimiento(id) {
@@ -1592,7 +1753,11 @@
           const d = state.deudas.find(x => x.id === mov.deudaIdAsociada);
           if (d) {
             d.pagado = false;
-            if (currentUser) await sb.from('pagos_mes').update({ pagado: false }).eq('id', d.id).eq('user_id', currentUser.id);
+            if (currentUser && navigator.onLine) {
+              await sb.from('pagos_mes').update({ pagado: false }).eq('id', d.id).eq('user_id', currentUser.id);
+            } else if (currentUser) {
+              encolarOperacion({ accion: 'upsert_pago', isNew: false, id: d.id, payload: { pagado: false } });
+            }
           }
         }
       } else if (mov.tipo === 'transferencia' && mov.metaIdAsociada) {
@@ -1605,17 +1770,24 @@
           if (metaObj) metaObj.actual += mov.monto;
         }
         if (metaObj && currentUser) {
-          await sb.from('cajitas').update({ actual: metaObj.actual }).eq('id', metaObj.id).eq('user_id', currentUser.id);
+          if (navigator.onLine) {
+            await sb.from('cajitas').update({ actual: metaObj.actual }).eq('id', metaObj.id).eq('user_id', currentUser.id);
+          } else {
+            encolarOperacion({ accion: 'upsert_cajita', isNew: false, id: metaObj.id, payload: { actual: metaObj.actual } });
+          }
         }
       }
 
-      if (currentUser) {
-        await sb.from('movimientos').delete().eq('id', id).eq('user_id', currentUser.id);
-        await sincronizarConfigSupabase();
+      if (currentUser && id < 1000000000000) {
+        if (navigator.onLine) {
+          await sb.from('movimientos').delete().eq('id', id).eq('user_id', currentUser.id);
+        } else {
+          encolarOperacion({ accion: 'delete_mov', id });
+        }
       }
 
       state.movimientos = state.movimientos.filter(m => m.id !== id);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      await sincronizarConfigSupabase();
       render();
       mostrarAviso('Movimiento revertido y eliminado');
     }
@@ -1648,17 +1820,20 @@
         if (d) {
           d.nombre = nombre;
           d.monto = monto;
-          if (currentUser) await sb.from('pagos_mes').update({ nombre, monto }).eq('id', d.id).eq('user_id', currentUser.id);
+          if (currentUser) {
+            if (navigator.onLine) await sb.from('pagos_mes').update({ nombre, monto }).eq('id', d.id).eq('user_id', currentUser.id);
+            else encolarOperacion({ accion: 'upsert_pago', isNew: false, id: d.id, payload: { nombre, monto } });
+          }
         }
-      } else if (currentUser) {
-        const { data: ins } = await sb.from('pagos_mes').insert({
-          user_id: currentUser.id,
-          nombre,
-          monto,
-          pagado: false,
-          orden: state.deudas.length + 1
-        }).select().single();
-        if (ins) state.deudas.push({ id: ins.id, nombre: ins.nombre, monto: Number(ins.monto), pagado: false });
+      } else {
+        const payload = { nombre, monto, pagado: false, orden: state.deudas.length + 1 };
+        if (currentUser && navigator.onLine) {
+          const { data: ins } = await sb.from('pagos_mes').insert({ user_id: currentUser.id, ...payload }).select().single();
+          if (ins) state.deudas.push({ id: ins.id, nombre: ins.nombre, monto: Number(ins.monto), pagado: false });
+        } else {
+          state.deudas.push({ id: Date.now(), nombre, monto, pagado: false });
+          if (currentUser) encolarOperacion({ accion: 'upsert_pago', isNew: true, payload });
+        }
       }
 
       cerrarModal('modal-deuda');
@@ -1669,7 +1844,10 @@
 
     async function eliminarDeuda(e, id) {
       e.stopPropagation();
-      if (currentUser) await sb.from('pagos_mes').delete().eq('id', id).eq('user_id', currentUser.id);
+      if (currentUser && id < 1000000000000) {
+        if (navigator.onLine) await sb.from('pagos_mes').delete().eq('id', id).eq('user_id', currentUser.id);
+        else encolarOperacion({ accion: 'delete_pago', id });
+      }
       state.deudas = state.deudas.filter(d => d.id !== id);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       render();
@@ -1689,12 +1867,18 @@
           return mostrarAviso(`Saldo insuficiente en Banco General ($${state.bancoGeneral.toLocaleString('es-MX')}).`);
         }
         d.pagado = true;
-        if (currentUser) await sb.from('pagos_mes').update({ pagado: true }).eq('id', d.id).eq('user_id', currentUser.id);
+        if (currentUser && d.id < 1000000000000) {
+          if (navigator.onLine) await sb.from('pagos_mes').update({ pagado: true }).eq('id', d.id).eq('user_id', currentUser.id);
+          else encolarOperacion({ accion: 'upsert_pago', isNew: false, id: d.id, payload: { pagado: true } });
+        }
         await aplicarMovimiento('gasto', d.monto, 'cuota_semanal', `Pago mes: ${d.nombre}`, fechaTexto, 0, d.id);
         mostrarAviso(`"${d.nombre}" (-$${d.monto.toLocaleString('es-MX')}) descontado de tu semana`);
       } else {
         d.pagado = false;
-        if (currentUser) await sb.from('pagos_mes').update({ pagado: false }).eq('id', d.id).eq('user_id', currentUser.id);
+        if (currentUser && d.id < 1000000000000) {
+          if (navigator.onLine) await sb.from('pagos_mes').update({ pagado: false }).eq('id', d.id).eq('user_id', currentUser.id);
+          else encolarOperacion({ accion: 'upsert_pago', isNew: false, id: d.id, payload: { pagado: false } });
+        }
         const movAsociado = state.movimientos.find(m => m.deudaIdAsociada === d.id);
         if (movAsociado) {
           await eliminarMovimiento(movAsociado.id);
@@ -1740,13 +1924,20 @@
         const m = state.metas.find(x => x.id === Number(id));
         if (m) {
           m.nombre = nombre; m.nota = nota; m.actual = actual; m.objetivo = objetivo;
-          if (currentUser) await sb.from('cajitas').update({ nombre, nota, actual, objetivo }).eq('id', m.id).eq('user_id', currentUser.id);
+          if (currentUser && m.id < 1000000000000) {
+            if (navigator.onLine) await sb.from('cajitas').update({ nombre, nota, actual, objetivo }).eq('id', m.id).eq('user_id', currentUser.id);
+            else encolarOperacion({ accion: 'upsert_cajita', isNew: false, id: m.id, payload: { nombre, nota, actual, objetivo } });
+          }
         }
-      } else if (currentUser) {
-        const { data: ins } = await sb.from('cajitas').insert({
-          user_id: currentUser.id, nombre, nota, actual, objetivo
-        }).select().single();
-        if (ins) state.metas.push({ id: ins.id, nombre: ins.nombre, nota: ins.nota, actual: Number(ins.actual), objetivo: Number(ins.objetivo), aportes: [] });
+      } else {
+        const payload = { nombre, nota, actual, objetivo };
+        if (currentUser && navigator.onLine) {
+          const { data: ins } = await sb.from('cajitas').insert({ user_id: currentUser.id, ...payload }).select().single();
+          if (ins) state.metas.push({ id: ins.id, nombre: ins.nombre, nota: ins.nota, actual: Number(ins.actual), objetivo: Number(ins.objetivo), aportes: [] });
+        } else {
+          state.metas.push({ id: Date.now(), nombre, nota, actual, objetivo, aportes: [] });
+          if (currentUser) encolarOperacion({ accion: 'upsert_cajita', isNew: true, payload });
+        }
       }
 
       cerrarModal('modal-meta');
@@ -1764,12 +1955,12 @@
         `Se eliminará "${m.nombre}". Si tiene saldo ($${m.actual.toLocaleString('es-MX')}), se regresará a tu Banco General.`,
         async () => {
           state.bancoGeneral += (m.actual || 0);
-          if (currentUser) {
-            await sb.from('cajitas').delete().eq('id', id).eq('user_id', currentUser.id);
-            await sincronizarConfigSupabase();
+          if (currentUser && id < 1000000000000) {
+            if (navigator.onLine) await sb.from('cajitas').delete().eq('id', id).eq('user_id', currentUser.id);
+            else encolarOperacion({ accion: 'delete_cajita', id });
           }
           state.metas = state.metas.filter(item => item.id !== id);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          await sincronizarConfigSupabase();
           render();
           mostrarAviso('Cajita eliminada y saldo devuelto al Banco General');
         }
@@ -1799,17 +1990,17 @@
       state.topeGustosSemanal = topeGustos;
       cerrarModal('modal-ajustes');
       await sincronizarConfigSupabase();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       render();
       mostrarAviso('Ajustes aplicados');
     }
 
     function abrirModalCuenta() {
       document.getElementById('modal-cuenta').classList.remove('hidden');
+      document.getElementById('cuenta-plan').textContent = state.planNombre || 'Activo';
+      document.getElementById('cuenta-corte').textContent = state.suscripcionVenceEn || '—';
+      document.getElementById('cuenta-cola-pendiente').textContent = obtenerColaOffline().length;
       document.getElementById('cuenta-banco').textContent = `$${state.bancoGeneral.toLocaleString('es-MX')}`;
       document.getElementById('cuenta-colchon').textContent = `$${state.colchon.toLocaleString('es-MX')}`;
-      document.getElementById('cuenta-semanas').textContent = state.historialSemanas.length;
-      document.getElementById('cuenta-metas').textContent = state.metas.length;
     }
 
     function exportarRespaldoJSON() {
@@ -1855,7 +2046,7 @@
       abrirConfirmacion(
         'Restablecer',
         '¿Reiniciar saldos base?',
-        'Tu Banco General pasará a $0 y el Colchón a $300 en Supabase.',
+        'Tu Banco General pasará a $0 y el Colchón a $300.',
         async () => {
           state.bancoGeneral = 0;
           state.colchon = 300;
@@ -1974,15 +2165,14 @@
       sem.movimientos.unshift({ id: Date.now(), tipo, monto, rubro, etiquetaRubro, nota: nota || etiquetaRubro, fecha: 'Ajuste histórico' });
       recalcularTotalesSemana(sem);
 
+      const payload = { ingresos: sem.ingresos, gastos: sem.gastos, movimientos_json: sem.movimientos };
       if (currentUser) {
-        await sb.from('semanas_archivo').update({
-          ingresos: sem.ingresos,
-          gastos: sem.gastos,
-          movimientos_json: sem.movimientos
-        }).eq('id', sem.id).eq('user_id', currentUser.id);
+        if (navigator.onLine) await sb.from('semanas_archivo').update(payload).eq('id', sem.id).eq('user_id', currentUser.id);
+        else encolarOperacion({ accion: 'update_archivo', id: sem.id, payload });
       }
 
       cerrarModal('modal-historico-mov');
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       render();
       mostrarAviso('Semana archivada actualizada');
     }
@@ -1993,13 +2183,12 @@
       sem.movimientos = (sem.movimientos || []).filter(m => m.id !== movId);
       recalcularTotalesSemana(sem);
 
+      const payload = { ingresos: sem.ingresos, gastos: sem.gastos, movimientos_json: sem.movimientos };
       if (currentUser) {
-        await sb.from('semanas_archivo').update({
-          ingresos: sem.ingresos,
-          gastos: sem.gastos,
-          movimientos_json: sem.movimientos
-        }).eq('id', sem.id).eq('user_id', currentUser.id);
+        if (navigator.onLine) await sb.from('semanas_archivo').update(payload).eq('id', sem.id).eq('user_id', currentUser.id);
+        else encolarOperacion({ accion: 'update_archivo', id: sem.id, payload });
       }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       render();
       mostrarAviso('Registro eliminado del histórico');
     }
@@ -2304,7 +2493,17 @@
       renderHistoricoYProyeccion();
     }
 
-    // Revisar sesión activa al cargar
+    // --- EVENTOS ONLINE / OFFLINE Y SERVICE WORKER ---
+    window.addEventListener('online', async () => {
+      actualizarBadgeSync();
+      await procesarColaOffline(false);
+    });
+
+    window.addEventListener('offline', () => {
+      actualizarBadgeSync();
+      mostrarAviso('Sin conexión: modo offline activo');
+    });
+
     (async () => {
       const { data: { session } } = await sb.auth.getSession();
       if (session?.user) {
@@ -2316,10 +2515,16 @@
     setInterval(async () => {
       if (!currentUser) return;
       const lunesActual = obtenerLunesKey(new Date());
-      if (lunesActual !== state.semanaActualKey) {
+      if (lunesActual !== state.semanaActualKey && navigator.onLine) {
         await ejecutarCorteSemanalSupabase(lunesActual);
       }
     }, 60000);
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
